@@ -32,6 +32,7 @@ public class GoddessRpg {
         CreationService.register();
         dev.goddessrpg.skill.SkillService.register();
         dev.goddessrpg.spell.SpellCasting.register(modBus);
+        dev.goddessrpg.spell.entity.SpellEntities.REGISTER.register(modBus);
         EfSkillPolicy.register();
         dev.goddessrpg.compat.epicfight.EfInnatePolicy.register();
         GrowthEvents.register();

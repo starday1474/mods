@@ -79,6 +79,12 @@ public final class GrowthEvents {
             }
             return;
         }
+        if (src.getDirectEntity() instanceof dev.goddessrpg.spell.entity.SpellEntity spell) {
+            if (e.getNewDamage() > 0 && spell.hit() != null) {
+                spell.hit().takeXp().ifPresent(share -> grant(player, Field.ELEMENTAL, RpgDataLoader.tuning().hitXp() * share));
+            }
+            return;
+        }
         if (src.getDirectEntity() != player || BowPractice.equipped(player)) return;
         WeaponFields.fieldOf(player.getMainHandItem())
                 .ifPresent(f -> grant(player, f, RpgDataLoader.tuning().hitXp()));

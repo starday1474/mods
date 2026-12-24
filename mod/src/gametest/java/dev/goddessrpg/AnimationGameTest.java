@@ -60,7 +60,7 @@ public class AnimationGameTest {
         h.succeed();
     }
 
-    @GameTest(template = "empty")
+    @GameTest(template = "arena")
     @PrefixGameTestTemplate(false)
     public static void frostArrowAppliesSlow(GameTestHelper h) {
         var player = FakePlayerFactory.get(h.getLevel(), new GameProfile(UUID.randomUUID(), "frost-tester"));

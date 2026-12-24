@@ -79,9 +79,13 @@ public final class MobEffectSkill {
     /** Monsters, and other mobs that are after the caster or an ally, within {@code radius}; never an ally's pet. */
     public static List<Mob> enemiesNear(ServerPlayer caster, double radius) {
         return caster.level().getEntitiesOfClass(Mob.class, caster.getBoundingBox().inflate(radius),
-                m -> m.isAlive() && m.distanceToSqr(caster) <= radius * radius && !m.isAlliedTo(caster)
-                        && !(m instanceof OwnableEntity o && friend(caster, o.getOwner()))
-                        && (m instanceof Enemy || friend(caster, m.getTarget())));
+                m -> m.distanceToSqr(caster) <= radius * radius && isEnemy(caster, m));
+    }
+
+    /** A living monster, or another mob that is after the caster or an ally; never an ally's pet. */
+    public static boolean isEnemy(ServerPlayer caster, Mob m) {
+        return m.isAlive() && !m.isAlliedTo(caster) && !(m instanceof OwnableEntity o && friend(caster, o.getOwner()))
+                && (m instanceof Enemy || friend(caster, m.getTarget()));
     }
 
     private static boolean friend(ServerPlayer caster, LivingEntity other) {

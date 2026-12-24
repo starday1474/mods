@@ -17,12 +17,12 @@ import dev.goddessrpg.rules.SpellTuning;
 import dev.goddessrpg.skill.SkillCooldowns;
 import dev.goddessrpg.skill.SkillService.CastResult;
 import dev.goddessrpg.spell.client.CastBar;
+import dev.goddessrpg.spell.entity.SpellHit;
 import io.netty.buffer.ByteBuf;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
@@ -233,9 +233,7 @@ public final class SpellCasting {
         SkillCooldowns.start(player, recipe.shape().key(), stats.cooldownSec());
         int fieldLevel = RpgAttachments.get(player).levelOf(Field.ELEMENTAL);
         double damage = SpellRules.damageAt(RpgDataLoader.spellTuning(), stats, fieldLevel) * chargeShare;
-        // placeholder until the forms exist: shows where the spell leaves the hand
-        var at = player.getEyePosition().add(player.getLookAngle().scale(1.2));
-        level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 24, 0.12, 0.12, 0.12, 0.08);
+        SpellHit.launch(new SpellHit(player, recipe, damage, stats.mana()));
         NeoForge.EVENT_BUS.post(new SpellReleasedEvent(player, recipe, stats, damage));
     }
 

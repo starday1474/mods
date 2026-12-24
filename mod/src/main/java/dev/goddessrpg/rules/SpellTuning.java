@@ -31,15 +31,19 @@ public record SpellTuning(
         Balance balance,
         HiddenBonus hidden,
         CircleTuning circle,
+        FieldTiming field,
+        Status status,
         double damagePerLevel,
         Casting casting) {
 
     /**
      * {@code targets}: foes one cast is expected to hit; {@code pierceTargets}: how many more with pierce;
      * {@code accuracy}: share of casts expected to hit. These three only judge balance, they do not change the spell.
+     * {@code speed}: blocks per tick; {@code width}: how far beside the path it still hits; {@code radius}: burst or area.
      */
     public record FormStats(double damage, double targets, double pierceTargets, double accuracy, double mana,
-                            double castSec, double cooldownSec) {
+                            double castSec, double cooldownSec, double speed, double range, double width,
+                            double radius) {
         static final Codec<FormStats> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.DOUBLE.fieldOf("damage").forGetter(FormStats::damage),
                 Codec.DOUBLE.fieldOf("targets").forGetter(FormStats::targets),
@@ -47,7 +51,11 @@ public record SpellTuning(
                 Codec.DOUBLE.fieldOf("accuracy").forGetter(FormStats::accuracy),
                 Codec.DOUBLE.fieldOf("mana").forGetter(FormStats::mana),
                 Codec.DOUBLE.fieldOf("cast_sec").forGetter(FormStats::castSec),
-                Codec.DOUBLE.fieldOf("cooldown_sec").forGetter(FormStats::cooldownSec)
+                Codec.DOUBLE.fieldOf("cooldown_sec").forGetter(FormStats::cooldownSec),
+                Codec.doubleRange(0, 3.5).optionalFieldOf("speed", 0.0).forGetter(FormStats::speed),
+                Codec.doubleRange(1, 128).fieldOf("range").forGetter(FormStats::range),
+                Codec.DOUBLE.optionalFieldOf("width", 0.0).forGetter(FormStats::width),
+                Codec.doubleRange(0, 16).optionalFieldOf("radius", 0.0).forGetter(FormStats::radius)
         ).apply(i, FormStats::new));
     }
 
@@ -140,6 +148,38 @@ public record SpellTuning(
         ).apply(i, CircleTuning::new));
     }
 
+    /** An area waits {@code delaySec}, then hits {@code pulses} times; together they do the spell's damage once. */
+    public record FieldTiming(double delaySec, int pulses, double everySec) {
+        static final Codec<FieldTiming> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.doubleRange(0, 60).fieldOf("delay_sec").forGetter(FieldTiming::delaySec),
+                Codec.intRange(1, 100).fieldOf("pulses").forGetter(FieldTiming::pulses),
+                Codec.doubleRange(0.05, 60).fieldOf("every_sec").forGetter(FieldTiming::everySec)
+        ).apply(i, FieldTiming::new));
+
+        public int delayTicks() {
+            return (int) Math.round(delaySec * 20);
+        }
+
+        public int everyTicks() {
+            return Math.max(1, (int) Math.round(everySec * 20));
+        }
+
+        public int totalTicks() {
+            return delayTicks() + everyTicks() * (pulses - 1);
+        }
+    }
+
+    /** Fire burns, ice slows, lightning stuns; a stunned foe cannot be stunned again for {@code stunImmuneSec}. */
+    public record Status(double burnSec, double slowSec, int slowLevel, double stunSec, double stunImmuneSec) {
+        static final Codec<Status> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.DOUBLE.fieldOf("burn_sec").forGetter(Status::burnSec),
+                Codec.DOUBLE.fieldOf("slow_sec").forGetter(Status::slowSec),
+                Codec.intRange(1, 10).fieldOf("slow_level").forGetter(Status::slowLevel),
+                Codec.DOUBLE.fieldOf("stun_sec").forGetter(Status::stunSec),
+                Codec.DOUBLE.fieldOf("stun_immune_sec").forGetter(Status::stunImmuneSec)
+        ).apply(i, Status::new));
+    }
+
     /**
      * {@code interruptDamageShare}: a hit of this share of max health breaks the cast; {@code moveSpeed}: walking speed
      * while preparing; {@code minCharge}: share of the full charge needed to fire at all; {@code maxHoldSec}: how long a
@@ -176,6 +216,8 @@ public record SpellTuning(
             Balance.CODEC.fieldOf("balance").forGetter(SpellTuning::balance),
             HiddenBonus.CODEC.fieldOf("hidden").forGetter(SpellTuning::hidden),
             CircleTuning.CODEC.fieldOf("circle").forGetter(SpellTuning::circle),
+            FieldTiming.CODEC.fieldOf("field").forGetter(SpellTuning::field),
+            Status.CODEC.fieldOf("status").forGetter(SpellTuning::status),
             Codec.DOUBLE.fieldOf("damage_per_level").forGetter(SpellTuning::damagePerLevel),
             Casting.CODEC.fieldOf("casting").forGetter(SpellTuning::casting)
     ).apply(i, SpellTuning::new));
