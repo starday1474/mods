@@ -1,0 +1,38 @@
+{
+  "forms": {
+    "bolt":  {"damage": 5.0,  "targets": 1.0, "pierce_targets": 1.0, "accuracy": 0.85, "mana": 6.0,  "cast_sec": 0.4, "cooldown_sec": 1.0},
+    "orb":   {"damage": 9.5,  "targets": 1.4, "pierce_targets": 1.0, "accuracy": 0.7,  "mana": 12.0, "cast_sec": 0.8, "cooldown_sec": 3.0},
+    "spear": {"damage": 14.0, "targets": 1.0, "pierce_targets": 1.0, "accuracy": 0.8,  "mana": 14.0, "cast_sec": 1.0, "cooldown_sec": 4.0},
+    "field": {"damage": 9.0,  "targets": 2.5, "pierce_targets": 1.0, "accuracy": 0.75, "mana": 18.0, "cast_sec": 1.2, "cooldown_sec": 7.0}
+  },
+  "elements": {
+    "fire":      {"damage": 1.0,  "status_worth": 0.2},
+    "ice":       {"damage": 0.9,  "status_worth": 0.3},
+    "lightning": {"damage": 0.95, "status_worth": 0.25}
+  },
+  "traits": {
+    "pierce":  {"damage": 0.95, "mana": 1.6,  "cast": 1.15, "cooldown": 1.4},
+    "homing":  {"damage": 1.0,  "accuracy": 0.95, "mana": 1.15, "cast": 1.1, "cooldown": 1.1},
+    "explode": {"damage": 1.0,  "splash": 0.5, "mana": 1.35, "cast": 1.2, "cooldown": 1.25},
+    "chain":   {"damage": 1.0,  "arcs": 2, "arc_damage": 0.25, "mana": 1.35, "cast": 1.1, "cooldown": 1.25}
+  },
+  "casts": {
+    "instant": {"damage": 0.85, "mana": 1.0, "cast": 0.0, "cooldown": 1.2},
+    "chant":   {"damage": 1.0,  "mana": 1.0, "cast": 1.0, "cooldown": 1.0},
+    "charge":  {"damage": 1.4,  "mana": 1.3, "cast": 1.8, "cooldown": 1.2}
+  },
+  "second_element": {"mana": 1.3, "cast": 1.15, "cooldown": 1.25},
+  "synergies": [
+    {"needs": ["fire", "explode"], "damage": 1.2},
+    {"needs": ["lightning", "chain"], "damage": 1.2},
+    {"needs": ["ice", "field"], "damage": 1.15},
+    {"needs": ["spear", "pierce"], "damage": 1.15},
+    {"needs": ["orb", "homing"], "damage": 1.15},
+    {"needs": ["explode", "chain"], "damage": 1.1},
+    {"needs": ["fire", "ice"], "damage": 1.15}
+  ],
+  "balance": {"mana_per_sec": 2.0, "fair_worth": 0.58, "limit": 1.15, "hidden_from": 1.8},
+  "hidden": {"damage": 1.3, "mana": 1.25, "cooldown": 1.25},
+  "circle": {"levels_per_circle": 6, "max": 9, "traits_at": [2, 4], "second_element_at": 5},
+  "damage_per_level": 0.03
+}

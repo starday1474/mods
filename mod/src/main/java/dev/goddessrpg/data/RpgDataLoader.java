@@ -7,8 +7,10 @@ import com.mojang.serialization.JsonOps;
 import dev.goddessrpg.GoddessRpg;
 import dev.goddessrpg.rules.AllocationRules.AllocationTuning;
 import dev.goddessrpg.rules.GrowthTuning;
+import dev.goddessrpg.rules.HiddenSpells;
 import dev.goddessrpg.rules.ManaRules.ManaTuning;
 import dev.goddessrpg.rules.InquiryData.Subtype;
+import dev.goddessrpg.rules.SpellTuning;
 import dev.goddessrpg.rules.WeaponTable;
 import java.io.IOException;
 import java.io.Reader;
@@ -25,19 +27,22 @@ import org.slf4j.Logger;
 /**
  * Loads tuning, subtypes and tomes from data packs.
  * <ul>
- * <li>{@code data/goddessrpg/tuning/growth.json}, {@code tuning/mana.json}, {@code tuning/allocation.json}</li>
+ * <li>{@code data/goddessrpg/tuning/growth.json}, {@code tuning/mana.json}, {@code tuning/allocation.json},
+ * {@code tuning/spells.json}</li>
  * <li>{@code data/goddessrpg/subtypes/<id>.json} ({@code {"class":..,"available":..}}, id = file name)</li>
  * <li>{@code data/goddessrpg/tomes/<id>.json} ({@code {"knowledge":..,"title":..}}, id = file name)</li>
  * <li>{@code data/goddessrpg/weapon_fields/*.json}, merged in name order ({@link WeaponTable})</li>
+ * <li>{@code data/goddessrpg/hidden_spells/<id>.json}, id = file name ({@link HiddenSpells})</li>
  * </ul>
  */
 public final class RpgDataLoader extends SimplePreparableReloadListener<RpgDataLoader.Snapshot> {
     private static final Logger LOGGER = LogUtils.getLogger();
     public record Snapshot(GrowthTuning tuning, ManaTuning mana, AllocationTuning allocation, List<Subtype> subtypes,
-                           Map<String, TomeData> tomes, WeaponTable weapons) {}
+                           Map<String, TomeData> tomes, WeaponTable weapons, SpellTuning spells,
+                           HiddenSpells hiddenSpells) {}
 
     private static volatile Snapshot current = new Snapshot(GrowthTuning.DEFAULT, ManaTuning.DEFAULT,
-            AllocationTuning.DEFAULT, List.of(), Map.of(), WeaponTable.EMPTY);
+            AllocationTuning.DEFAULT, List.of(), Map.of(), WeaponTable.EMPTY, SpellTuning.DEFAULT, HiddenSpells.NONE);
 
     public static GrowthTuning tuning() {
         return current.tuning();
@@ -53,6 +58,14 @@ public final class RpgDataLoader extends SimplePreparableReloadListener<RpgDataL
 
     public static WeaponTable weaponTable() {
         return current.weapons();
+    }
+
+    public static SpellTuning spellTuning() {
+        return current.spells();
+    }
+
+    public static HiddenSpells hiddenSpells() {
+        return current.hiddenSpells();
     }
 
     public static List<Subtype> subtypes() {
@@ -138,7 +151,20 @@ public final class RpgDataLoader extends SimplePreparableReloadListener<RpgDataL
                     .resultOrPartial(err -> LOGGER.error("Bad {}: {}", loc, err))).orElse(WeaponTable.EMPTY));
         }
         weapons.errors().forEach(err -> LOGGER.error("weapon_fields: {}", err));
-        return new Snapshot(tuning, mana, allocation, List.copyOf(subtypes), Map.copyOf(tomes), weapons);
+
+        SpellTuning spells = readJson(rm, id("tuning/spells.json"))
+                .flatMap(j -> SpellTuning.CODEC.parse(JsonOps.INSTANCE, j)
+                        .resultOrPartial(err -> LOGGER.error("Bad spells.json: {}", err)))
+                .orElse(SpellTuning.DEFAULT);
+        Map<String, JsonElement> hidden = new java.util.HashMap<>();
+        rm.listResources("hidden_spells", l -> l.getNamespace().equals(GoddessRpg.MODID) && l.getPath().endsWith(".json"))
+                .forEach((loc, res) -> {
+                    String path = loc.getPath();
+                    String name = path.substring("hidden_spells/".length(), path.length() - ".json".length());
+                    readJson(rm, loc).ifPresent(j -> hidden.put(name, j));
+                });
+        return new Snapshot(tuning, mana, allocation, List.copyOf(subtypes), Map.copyOf(tomes), weapons, spells,
+                HiddenSpells.parse(hidden, err -> LOGGER.error("hidden_spells: {}", err)));
     }
 
     @Override
