@@ -1,8 +1,8 @@
 name = "goddessrpg"
-filename = "goddessrpg-0.3.1.jar"
+filename = "goddessrpg-0.3.2.jar"
 side = "both"
 
 [download]
-url = "https://github.com/starday1474/mods/releases/download/mod-v0.3.1/goddessrpg-0.3.1.jar"
+url = "https://github.com/starday1474/mods/releases/download/mod-v0.3.2/goddessrpg-0.3.2.jar"
 hash-format = "sha256"
-hash = "e14be7d26f42093c2c71b17a0a297065c40b34d1765e106337233362dff5de32"
+hash = "31ab1b47c00ed005e58a302ad2ded0bcc78c49836d75afc9267e10688359b29d"
