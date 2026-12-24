@@ -1,0 +1,12 @@
+{
+  "class": "vanguard",
+  "subtype": "balanced",
+  "field": "sword",
+  "kind": "active",
+  "unlock": {"type": "proficiency", "field": "sword", "level": 25},
+  "cooldown": 10,
+  "stamina": 4,
+  "animation": "epicfight:biped/skill/sweeping_edge",
+  "effect": {"type": "mob_effect", "target": "hit", "effect": "apothic_attributes:bleeding", "duration_sec": 6, "damage_mult": 0.9},
+  "map": {"x": 100, "y": 90}
+}

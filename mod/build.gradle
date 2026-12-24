@@ -38,10 +38,10 @@ def efxJar = files('../.cache/jars/epicfight-extra-neoforge1.21.1-1.2.2.jar')
 
 // CurseForge project and file ids: pack/mods/*.pw.toml.
 def ftbTeams = 'curse.maven:ftb-teams-forge-404468:9434081'
-// -PpackMods: run the game tests with the weapon and team mods of the modpack installed (InteropGameTest).
+// -PpackMods: run the game tests with the weapon, effect and team mods of the modpack installed (InteropGameTest).
 def packMods = [ftbTeams, 'curse.maven:ftb-library-forge-404465:9350706', 'curse.maven:architectury-api-419699:9608861',
         fileTree('../.cache/jars') {
-            include 'WeaponsOfMiracles-*', 'simplyswords-*', 'SimplyTooltips-*', 'fzzy_config-*', 'kotlinforforge-*',
+            include 'ApothicAttributes-*', 'Placebo-*', 'L_Ender*', 'lionfishapi-*', 'curios-*', 'WeaponsOfMiracles-*', 'simplyswords-*', 'SimplyTooltips-*', 'fzzy_config-*', 'kotlinforforge-*',
                     'epic-knights-*', 'cloth-config-*', 'epicfightcompat-*', 'efweaponscompat-*'
         }]
 

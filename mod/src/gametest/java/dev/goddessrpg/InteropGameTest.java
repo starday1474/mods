@@ -45,8 +45,10 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 @GameTestHolder(GoddessRpg.MODID)
 public class InteropGameTest {
     private static final boolean FTB = ModList.get().isLoaded("ftbteams");
+    private static final boolean EFFECT_MODS =
+            ModList.get().isLoaded("apothic_attributes") && ModList.get().isLoaded("cataclysm");
 
-    /** Not connected, so telling the client about an effect is left out; the effect itself is kept. */
+    /** Not connected, so telling the client about an effect is left out; the effect and its attributes are kept. */
     private static final class Fake extends ServerPlayer {
         Fake(GameTestHelper h, Vec3 pos) {
             super(h.getLevel().getServer(), h.getLevel(), new GameProfile(UUID.randomUUID(),
@@ -55,7 +57,9 @@ public class InteropGameTest {
         }
 
         @Override
-        protected void onEffectAdded(MobEffectInstance effect, Entity source) {}
+        protected void onEffectAdded(MobEffectInstance effect, Entity source) {
+            effect.getEffect().value().addAttributeModifiers(getAttributes(), effect.getAmplifier());
+        }
 
         @Override
         protected void onEffectUpdated(MobEffectInstance effect, boolean forced, Entity source) {}
@@ -171,13 +175,52 @@ public class InteropGameTest {
         h.succeed();
     }
 
+    /** The shipped skills that borrow effects: they work with the mods and are refused, unpaid, without them. */
+    @GameTest(template = "empty")
+    @PrefixGameTestTemplate(false)
+    public static void shippedEffectSkills(GameTestHelper h) {
+        Map<String, Boolean> onEnemy = Map.of("balanced_sweep", true, "balanced_armor_cleave", true,
+                "balanced_rally", false, "balanced_unyielding", false);
+        onEnemy.forEach((id, enemy) -> {
+            Zombie z = h.spawnWithNoFreeWill(EntityType.ZOMBIE, 2, 2, 1);
+            ServerPlayer p = caster(h, id);
+            var def = SkillRegistry.get(id).orElseThrow();
+            CastResult r = SkillService.cast(p, 0);
+            if (!EFFECT_MODS && !id.equals("balanced_rally")) {
+                expect(h, r == CastResult.UNAVAILABLE, id + " without its mod: " + r);
+                z.discard();
+                return;
+            }
+            expect(h, r == CastResult.OK, id + ": " + r);
+            z.hurt(h.getLevel().damageSources().playerAttack(p), 1);
+            var type = MobEffectSkill.resolve(def.effect()).orElseThrow();
+            var got = (enemy ? z : p).getEffect(type);
+            expect(h, got != null && got.getAmplifier() == 0
+                    && got.getDuration() == Math.round(def.effect().param("duration_sec", 0) * 20), id + " effect " + got);
+            expect(h, !(enemy ? p : z).hasEffect(type), id + " hit the wrong side");
+            if (id.equals("balanced_rally")) {
+                expect(h, p.getAbsorptionAmount() == 4, "absorption " + p.getAbsorptionAmount());
+            }
+            if (id.equals("balanced_armor_cleave")) {
+                z.setHealth(z.getMaxHealth());
+                z.invulnerableTime = 0;
+                z.hurt(h.getLevel().damageSources().magic(), 5);
+                expect(h, Math.abs(z.getMaxHealth() - z.getHealth() - 6) < 0.01, "sundered damage " + (z.getMaxHealth() - z.getHealth()));
+            }
+            z.discard();
+        });
+        h.succeed();
+    }
+
     /** Our own data has no dead ids; the test-only broken skill is found and blamed on the missing mod. */
     @GameTest(template = "empty")
     @PrefixGameTestTemplate(false)
     public static void idCheckFindsOnlyThePlantedMistake(GameTestHelper h) {
         List<InteropCheck.Finding> all = InteropCheck.run();
         expect(h, all.stream().anyMatch(f -> f.where().equals("skill test_effect_missing") && f.missingMod()), "not found: " + all);
-        var ours = all.stream().filter(f -> !f.where().startsWith("skill test_")).toList();
+        // the base run has no Apothic Attributes or Cataclysm, so those skills are reported there as a missing mod
+        var ours = all.stream().filter(f -> !f.where().startsWith("skill test_"))
+                .filter(f -> !f.missingMod() || EFFECT_MODS).toList();
         expect(h, ours.isEmpty(), "dead ids: " + ours);
         var bad = InteropCheck.weapons(new WeaponTable(Map.of("sword", List.of("minecraft:no_such", "#minecraft:no_such")), Map.of()));
         expect(h, bad.size() == 2 && bad.stream().noneMatch(InteropCheck.Finding::missingMod), "table check " + bad);

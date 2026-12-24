@@ -31,7 +31,8 @@ import org.junit.jupiter.api.Test;
 
 class MindMapLayoutTest {
     private static final List<String> REAL = List.of("balanced_shield_bash", "balanced_dash_slash", "balanced_counter",
-            "balanced_steadfast", "vanguard_sword_mastery", "vanguard_shield_mastery");
+            "balanced_steadfast", "vanguard_sword_mastery", "vanguard_shield_mastery",
+            "balanced_sweep", "balanced_armor_cleave", "balanced_rally", "balanced_unyielding");
 
     private static SkillDef load(String id) throws Exception {
         InputStream in = MindMapLayoutTest.class.getResourceAsStream("/data/goddessrpg/skills/" + id + ".json");

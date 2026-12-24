@@ -1,0 +1,12 @@
+{
+  "class": "vanguard",
+  "subtype": "balanced",
+  "field": "sword",
+  "kind": "active",
+  "unlock": {"type": "book"},
+  "cooldown": 16,
+  "stamina": 5,
+  "animation": "epicfightx:biped/combat/hammer_onehand_dash",
+  "effect": {"type": "mob_effect", "target": "hit", "effect": "apothic_attributes:sundering", "duration_sec": 6},
+  "map": {"x": 160, "y": 40}
+}

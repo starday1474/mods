@@ -46,7 +46,8 @@ import yesman.epicfight.world.capabilities.item.WeaponTypeReloadListener;
 @GameTestHolder(GoddessRpg.MODID)
 public class BalancedKitGameTest {
     static final List<String> BALANCED_SKILLS = List.of("balanced_shield_bash", "balanced_dash_slash", "balanced_counter",
-            "balanced_steadfast", "vanguard_sword_mastery", "vanguard_shield_mastery");
+            "balanced_steadfast", "vanguard_sword_mastery", "vanguard_shield_mastery",
+            "balanced_sweep", "balanced_armor_cleave", "balanced_rally", "balanced_unyielding");
 
     private static void expect(GameTestHelper h, boolean ok, String msg) {
         if (!ok) {

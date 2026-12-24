@@ -1,0 +1,11 @@
+{
+  "class": "vanguard",
+  "subtype": "balanced",
+  "field": "defense",
+  "kind": "active",
+  "unlock": {"type": "proficiency", "field": "defense", "level": 30},
+  "cooldown": 30,
+  "stamina": 3,
+  "effect": {"type": "mob_effect", "target": "self", "effect": "cataclysm:monstrous", "duration_sec": 10},
+  "map": {"x": -160, "y": 40}
+}

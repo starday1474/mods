@@ -16,7 +16,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
-/** The six balanced vanguard skills: numbers from the task 6 brief, mind-map placement rules. */
+/** The balanced vanguard skills: agreed numbers, mind-map placement rules. */
 class BalancedSkillFilesTest {
     private static SkillDef load(String id) throws Exception {
         InputStream in = BalancedSkillFilesTest.class.getResourceAsStream("/data/goddessrpg/skills/" + id + ".json");
@@ -31,7 +31,8 @@ class BalancedSkillFilesTest {
     private static Map<String, SkillDef> all() throws Exception {
         Map<String, SkillDef> m = new LinkedHashMap<>();
         for (String id : List.of("balanced_shield_bash", "balanced_dash_slash", "balanced_counter", "balanced_steadfast",
-                "vanguard_sword_mastery", "vanguard_shield_mastery")) {
+                "vanguard_sword_mastery", "vanguard_shield_mastery",
+                "balanced_sweep", "balanced_armor_cleave", "balanced_rally", "balanced_unyielding")) {
             m.put(id, load(id));
         }
         return m;
@@ -95,6 +96,35 @@ class BalancedSkillFilesTest {
         effect(shield, "passive_attribute", Map.of("armor_flat", 2.0));
         assertEquals(Optional.of("shield_offhand"), shield.effect().text("requires"));
         assertEquals(Optional.empty(), shield.subtype());
+    }
+
+    private static void borrowed(SkillDef s, Field field, SkillDef.Unlock unlock, double cooldown, double stamina,
+                                 String animation, String target, String effect, Map<String, Double> params) {
+        assertEquals(Optional.of("balanced"), s.subtype(), s.id());
+        assertEquals(field, s.field(), s.id());
+        assertEquals(unlock, s.unlock(), s.id());
+        assertEquals(cooldown, s.cooldownSec(), s.id());
+        assertEquals(stamina, s.staminaCost(), s.id());
+        assertEquals(Optional.ofNullable(animation), s.animation(), s.id());
+        effect(s, "mob_effect", params);
+        assertEquals(Map.of("target", target, "effect", effect), s.effect().text(), s.id());
+    }
+
+    /** Skills that use another mod's animation or effect (approved 2026-12-24). */
+    @Test
+    void borrowedEffectSkills() throws Exception {
+        Map<String, SkillDef> m = all();
+        borrowed(m.get("balanced_sweep"), Field.SWORD, new SkillDef.Unlock.Proficiency(Field.SWORD, 25), 10, 4,
+                "epicfight:biped/skill/sweeping_edge", "hit", "apothic_attributes:bleeding",
+                Map.of("duration_sec", 6.0, "damage_mult", 0.9));
+        borrowed(m.get("balanced_armor_cleave"), Field.SWORD, new SkillDef.Unlock.Book(), 16, 5,
+                "epicfightx:biped/combat/hammer_onehand_dash", "hit", "apothic_attributes:sundering",
+                Map.of("duration_sec", 6.0));
+        borrowed(m.get("balanced_rally"), Field.DEFENSE, new SkillDef.Unlock.Proficiency(Field.DEFENSE, 15), 25, 3,
+                "goddessrpg:biped/combat/tank_taunt", "allies", "minecraft:absorption",
+                Map.of("duration_sec", 10.0, "radius", 8.0));
+        borrowed(m.get("balanced_unyielding"), Field.DEFENSE, new SkillDef.Unlock.Proficiency(Field.DEFENSE, 30), 30, 3,
+                null, "self", "cataclysm:monstrous", Map.of("duration_sec", 10.0));
     }
 
     @Test

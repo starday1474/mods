@@ -1,0 +1,12 @@
+{
+  "class": "vanguard",
+  "subtype": "balanced",
+  "field": "defense",
+  "kind": "active",
+  "unlock": {"type": "proficiency", "field": "defense", "level": 15},
+  "cooldown": 25,
+  "stamina": 3,
+  "animation": "goddessrpg:biped/combat/tank_taunt",
+  "effect": {"type": "mob_effect", "target": "allies", "radius": 8, "effect": "minecraft:absorption", "duration_sec": 10},
+  "map": {"x": -100, "y": 90}
+}
