@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "DPD",
+    "NAN",
+    "DPD"
+  ],
+  "key": {
+    "D": {
+      "item": "minecraft:dragon_breath"
+    },
+    "P": {
+      "item": "minecraft:phantom_membrane"
+    },
+    "N": {
+      "item": "minecraft:netherite_ingot"
+    },
+    "A": {
+      "item": "goddessrpg:sun_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:eclipse_bow",
+    "count": 1
+  }
+}

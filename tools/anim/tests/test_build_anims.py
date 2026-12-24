@@ -512,7 +512,7 @@ def test_explicit_kind_wins_and_cast_keeps_phase(tmp_path):
 
 def test_invalid_kind_rejected():
     s = _src(0.5, "rest", 30)
-    for ok in ("attack", "cast", "action", "loop"):
+    for ok in ("attack", "cast", "action", "loop", "upper"):
         build_anims.validate_source("t", {**s, "kind": ok})
     with pytest.raises(ValueError, match=r"t: kind.*'spell'"):
         build_anims.validate_source("t", {**s, "kind": "spell"})

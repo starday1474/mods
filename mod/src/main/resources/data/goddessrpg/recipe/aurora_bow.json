@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "cataclysm"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "LEL",
+    "DAD",
+    "LEL"
+  ],
+  "key": {
+    "L": {
+      "item": "cataclysm:lacrima"
+    },
+    "E": {
+      "item": "cataclysm:essence_of_the_storm"
+    },
+    "D": {
+      "item": "minecraft:diamond_block"
+    },
+    "A": {
+      "item": "goddessrpg:reef_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:aurora_bow",
+    "count": 1
+  }
+}

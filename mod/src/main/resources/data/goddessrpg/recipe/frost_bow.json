@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mowziesmobs"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "WCW",
+    "IAI",
+    "WIW"
+  ],
+  "key": {
+    "C": {
+      "item": "mowziesmobs:ice_crystal"
+    },
+    "I": {
+      "item": "minecraft:packed_ice"
+    },
+    "W": {
+      "item": "minecraft:white_wool"
+    },
+    "A": {
+      "item": "goddessrpg:tide_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:frost_bow",
+    "count": 1
+  }
+}

@@ -9,6 +9,9 @@ import yesman.epicfight.api.animation.AnimationManager.AnimationAccessor;
 import yesman.epicfight.api.animation.AnimationManager.AnimationBuilder;
 import yesman.epicfight.api.animation.property.AnimationProperty.AttackAnimationProperty;
 import yesman.epicfight.api.animation.types.ActionAnimation;
+import yesman.epicfight.api.animation.types.EntityState;
+import yesman.epicfight.api.animation.property.AnimationEvent;
+import net.minecraft.server.level.ServerPlayer;
 import yesman.epicfight.api.animation.types.ComboAttackAnimation;
 import yesman.epicfight.api.animation.types.StaticAnimation;
 import yesman.epicfight.gameasset.Armatures;
@@ -63,10 +66,36 @@ public final class RpgAnimations {
             switch (e.kind()) {
                 case ATTACK -> builder.<ComboAttackAnimation>nextAccessor(e.path(), acc -> combo(new ComboAttackAnimation(
                         0.1F, e.phase().antic(), e.phase().contact(), e.phase().recovery(), null, toolR(), acc, Armatures.BIPED)));
-                case LOOP -> builder.<StaticAnimation>nextAccessor(e.path(), acc -> new StaticAnimation(0.1F, true, acc, Armatures.BIPED));
-                case CAST, ACTION -> builder.<ActionAnimation>nextAccessor(e.path(), acc -> new ActionAnimation(0.1F, acc, Armatures.BIPED));
+                case LOOP -> builder.<StaticAnimation>nextAccessor(e.path(),
+                        acc -> new StaticAnimation(e.name().startsWith("archer_") ? 0.08F : 0.1F, true, acc, Armatures.BIPED));
+                case UPPER -> builder.<StaticAnimation>nextAccessor(e.path(),
+                        acc -> upper(e, new StaticAnimation(0.05F, false, acc, Armatures.BIPED)));
+                case CAST, ACTION -> builder.<ActionAnimation>nextAccessor(e.path(),
+                        acc -> action(e, new ActionAnimation(e.name().startsWith("archer_") ? 0.05F : 0.1F, acc, Armatures.BIPED)));
             }
         }
+    }
+
+    private static StaticAnimation upper(AnimIndex.Entry entry, StaticAnimation animation) {
+        if (entry.phase() != null) {
+            animation.addEvents(AnimationEvent.InTimeEvent.<AnimationEvent.E0>create(
+                    entry.phase().contact(), (patch, clip, params) -> {
+                        if (patch.getOriginal() instanceof ServerPlayer player) BowPractice.contact(player, entry.name());
+                    }, AnimationEvent.Side.SERVER));
+        }
+        return animation;
+    }
+
+    private static ActionAnimation action(AnimIndex.Entry entry, ActionAnimation animation) {
+        if (!entry.name().startsWith("archer_")) return animation;
+        animation.removeState(EntityState.TURNING_LOCKED);
+        if (entry.phase() != null) {
+            animation.addEvents(AnimationEvent.InTimeEvent.<AnimationEvent.E0>create(
+                    entry.phase().contact(), (patch, clip, params) -> {
+                        if (patch.getOriginal() instanceof ServerPlayer player) BowPractice.contact(player, entry.name());
+                    }, AnimationEvent.Side.SERVER));
+        }
+        return animation;
     }
 
     private static Joint toolR() {
