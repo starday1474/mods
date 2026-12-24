@@ -141,7 +141,7 @@ public final class RpgCommand {
         RpgPlayerData data = RpgAttachments.get(p);
         int before = data.levelOf(f);
         LevelProgress lp = ProficiencyRules.addXp(RpgDataLoader.tuning(), before, data.xpOf(f), amount);
-        RpgAttachments.set(p, data.withXp(f, lp));
+        RpgAttachments.setXp(p, f, lp);
         dev.goddessrpg.growth.GrowthEvents.onLevelChange(p, f, before, lp.level());
         return lp;
     }
@@ -205,7 +205,7 @@ public final class RpgCommand {
     /** Sets a proficiency level directly (clamped to 0..max, xp 0) and runs auto-learn. */
     public static int setLevel(ServerPlayer target, Field f, int level) {
         int lv = Math.max(0, Math.min(RpgDataLoader.tuning().maxLevel(), level));
-        RpgAttachments.set(target, RpgAttachments.get(target).withXp(f, new LevelProgress(lv, 0.0)));
+        RpgAttachments.setXp(target, f, new LevelProgress(lv, 0.0));
         SkillService.grantMetProficiencySkills(target);
         return lv;
     }

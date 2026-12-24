@@ -43,7 +43,7 @@ public final class GrowthEvents {
                 data.knowledge());
         int before = data.levelOf(field);
         LevelProgress p = ProficiencyRules.addXp(t, before, data.xpOf(field), baseXp * mult);
-        RpgAttachments.set(player, data.withXp(field, p));
+        RpgAttachments.setXp(player, field, p);
         onLevelChange(player, field, before, p.level());
     }
 

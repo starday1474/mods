@@ -9,8 +9,10 @@ import dev.goddessrpg.item.RpgItems;
 import dev.goddessrpg.mana.ManaAttachment;
 import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.player.RpgPlayerData;
+import dev.goddessrpg.player.RpgSync;
 import dev.goddessrpg.rules.AllocationRules;
 import dev.goddessrpg.rules.CreationChoice;
+import dev.goddessrpg.rules.InquiryData.StarterItem;
 import dev.goddessrpg.rules.InquiryData.Subtype;
 import dev.goddessrpg.skill.SkillCooldowns;
 import dev.goddessrpg.skill.SkillEffects;
@@ -22,9 +24,14 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
@@ -213,10 +220,12 @@ public final class CreationService {
                 .withCreation(choice);
         OPEN.remove(player.getUUID());
         RpgAttachments.set(player, data);
-        giveTome(player);
+        giveStarterKit(player, sub);
+        giveOnce(player, new ItemStack(RpgItems.GODDESS_TOME.get()), false);
         SkillService.grantMetProficiencySkills(player);
         SkillEffects.refreshPassives(player);
         ManaAttachment.refill(player);
+        RpgSync.flush(player); // the character is on the client before its screen closes
         send(player, OpenCreationPayload.close(RpgDataLoader.allocationTuning()));
         tell(player, Component.translatable("goddessrpg.create.done"));
         return true;
@@ -247,20 +256,28 @@ public final class CreationService {
         }
     }
 
-    private static void giveTome(ServerPlayer player) {
-        for (ItemStack s : player.getInventory().items) {
-            if (s.is(RpgItems.GODDESS_TOME.get())) {
-                return;
+    /** The subtype's {@code starter_kit}; unknown item ids are logged and skipped. */
+    private static void giveStarterKit(ServerPlayer player, Subtype sub) {
+        for (StarterItem it : sub.starterKit()) {
+            ResourceLocation id = ResourceLocation.tryParse(it.item());
+            Item item = id == null ? Items.AIR : BuiltInRegistries.ITEM.get(id);
+            if (item == Items.AIR) {
+                LOGGER.error("Subtype {}: unknown starter_kit item {}", sub.id(), it.item());
+                continue;
             }
+            giveOnce(player, new ItemStack(item, it.count()), it.offhand());
         }
-        for (ItemStack s : player.getInventory().offhand) {
-            if (s.is(RpgItems.GODDESS_TOME.get())) {
-                return;
-            }
+    }
+
+    /** Gives an item unless the player already carries one, so making a character again does not duplicate it. */
+    private static void giveOnce(ServerPlayer player, ItemStack stack, boolean offhand) {
+        if (player.getInventory().contains(s -> s.is(stack.getItem()))) {
+            return;
         }
-        ItemStack tome = new ItemStack(RpgItems.GODDESS_TOME.get());
-        if (!player.getInventory().add(tome)) {
-            player.drop(tome, false);
+        if (offhand && player.getOffhandItem().isEmpty()) {
+            player.setItemInHand(InteractionHand.OFF_HAND, stack);
+        } else if (!player.getInventory().add(stack)) {
+            player.drop(stack, false);
         }
     }
 

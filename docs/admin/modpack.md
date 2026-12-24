@@ -86,6 +86,8 @@ python3 prism/build_instance.py build/RPG-modpack-test.zip --pack-url https://ra
 - [ ] Z(Epic Fight 회피) 구르기와 가드가 Epic Fight 동작으로 나온다
 - [ ] Epic Fight 스킬북 사용이 막힌다
 - [ ] `/give @s goddessrpg:training_sword` → 3연격 동작이 나온다
+- [ ] 새 캐릭터를 밸런스형으로 만들면 수련용 검과 왼손에 수련용 방패가 들어온다. 방패를 들면 막아진다
+- [ ] 몹을 여러 번 때린 뒤 모험가의 서를 열면 검술 숙련도가 오른 만큼 보인다
 - [ ] 수련용 검 3연격의 궤적·손목 각도·검기(트레일)가 자연스럽고, 3타 후 뒤로 미끄러지지 않는다
 
 ### 0.3.x 시험 (캐릭터 만들기, 스킬, 모험가의 서, 균형 장비)
@@ -195,7 +197,7 @@ cd mod
 
 ## 전투 동작 만들기
 
-우리 모드의 Epic Fight 공격 동작은 짧은 키프레임 원본(`mod/anim/*.json`)을 도구로 Epic Fight 동작 파일로 바꿔 만듭니다. 첫 동작은 밸런스형 한손검 3연격(`balanced_auto1~3`)이고, 시험용 무기 **수련용 검**(`goddessrpg:training_sword`, 철검 수치, 모델은 임시로 바닐라 철검)에 연결되어 있습니다.
+우리 모드의 Epic Fight 공격 동작은 짧은 키프레임 원본(`mod/anim/*.json`)을 도구로 Epic Fight 동작 파일로 바꿔 만듭니다. 첫 동작은 밸런스형 한손검 3연격(`balanced_auto1~3`)이고, 시험용 무기 **수련용 검**(`goddessrpg:training_sword`, 철검 수치, 모델은 임시 그림 — [front-handoff.md](../design/front-handoff.md))에 연결되어 있습니다.
 
 ### 원본 형식
 

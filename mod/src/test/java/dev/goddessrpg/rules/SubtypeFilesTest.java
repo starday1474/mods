@@ -58,6 +58,15 @@ class SubtypeFilesTest {
     }
 
     @Test
+    void balancedStartsWithSwordAndShield() throws Exception {
+        var kit = load("balanced").starterKit();
+        assertEquals(List.of("goddessrpg:training_sword", "goddessrpg:training_shield"),
+                kit.stream().map(InquiryData.StarterItem::item).toList());
+        assertTrue(!kit.get(0).offhand() && kit.get(1).offhand());
+        assertEquals(List.of(), load("tank").starterKit(), "a file without a kit gives nothing");
+    }
+
+    @Test
     void allocationJsonEqualsDefault() throws Exception {
         var parsed = AllocationTuning.CODEC.parse(JsonOps.INSTANCE,
                 read("/data/goddessrpg/tuning/allocation.json")).getOrThrow();

@@ -1,0 +1,12 @@
+{
+  "loader": "neoforge:separate_transforms",
+  "gui_light": "front",
+  "base": {
+    "parent": "goddessrpg:item/training_shield_3d_blocking"
+  },
+  "perspectives": {
+    "gui": {
+      "parent": "goddessrpg:item/training_shield_icon"
+    }
+  }
+}

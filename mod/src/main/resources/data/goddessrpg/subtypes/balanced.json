@@ -3,5 +3,14 @@
   "available": true,
   "weapon": "sword_shield",
   "icon": "minecraft:iron_sword",
-  "order": 1
+  "order": 1,
+  "starter_kit": [
+    {
+      "item": "goddessrpg:training_sword"
+    },
+    {
+      "item": "goddessrpg:training_shield",
+      "offhand": true
+    }
+  ]
 }

@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 class LangAndAssetsTest {
     /** Every item the mod registers (RpgItems). */
     private static final List<String> ITEMS = List.of("goddess_tome", "goddess_reroll", "reawakening_crystal",
-            "skill_book", "ancient_tome", "training_sword");
+            "skill_book", "ancient_tome", "training_sword", "training_shield");
     /** Subtypes shown as creation cards (spellbow is hidden). */
     private static final List<String> CARDS = List.of("balanced", "tank", "infight", "archer", "elementalist",
             "summoner", "healer", "relicist");
@@ -89,20 +89,43 @@ class LangAndAssetsTest {
         }
     }
 
+    /** Follows parents, overrides and the 3D/icon split down to every goddessrpg model and texture. */
     @Test
     void everyItemHasAModelWhoseTexturesExist() throws Exception {
         for (String id : ITEMS) {
-            JsonObject model = read("/assets/goddessrpg/models/item/" + id + ".json");
-            if (!model.has("textures")) {
-                assertTrue(model.has("parent"), id + " has neither textures nor parent");
-                continue;
-            }
+            checkModelRef("goddessrpg:item/" + id, id);
+        }
+    }
+
+    private static void checkModelRef(String ref, String from) throws Exception {
+        if (ref.startsWith("goddessrpg:")) {
+            checkModel(read("/assets/goddessrpg/models/" + ref.substring("goddessrpg:".length()) + ".json"), from + " > " + ref);
+        }
+    }
+
+    private static void checkModel(JsonObject model, String from) throws Exception {
+        assertTrue(model.has("parent") || model.has("loader") || model.has("elements"), from + " draws nothing");
+        if (model.has("parent")) {
+            checkModelRef(model.get("parent").getAsString(), from);
+        }
+        if (model.has("textures")) {
             for (Map.Entry<String, JsonElement> e : model.getAsJsonObject("textures").entrySet()) {
-                String[] loc = e.getValue().getAsString().split(":", 2);
-                String path = "/assets/" + loc[0] + "/textures/" + loc[1] + ".png";
-                if (loc[0].equals("goddessrpg")) {
-                    assertNotNull(LangAndAssetsTest.class.getResource(path), id + ": missing texture " + path);
+                String tex = e.getValue().getAsString();
+                if (tex.startsWith("goddessrpg:")) {
+                    String path = "/assets/goddessrpg/textures/" + tex.substring("goddessrpg:".length()) + ".png";
+                    assertNotNull(LangAndAssetsTest.class.getResource(path), from + ": missing texture " + path);
                 }
+            }
+        }
+        if (model.has("overrides")) {
+            for (JsonElement o : model.getAsJsonArray("overrides")) {
+                checkModelRef(o.getAsJsonObject().get("model").getAsString(), from);
+            }
+        }
+        if (model.has("base")) {
+            checkModel(model.getAsJsonObject("base"), from);
+            for (Map.Entry<String, JsonElement> e : model.getAsJsonObject("perspectives").entrySet()) {
+                checkModel(e.getValue().getAsJsonObject(), from + " > " + e.getKey());
             }
         }
     }

@@ -8,6 +8,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ShieldItem;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import java.util.function.Supplier;
@@ -42,6 +43,10 @@ public final class RpgItems {
     public static final DeferredItem<TrainingSwordItem> TRAINING_SWORD =
             ITEMS.register("training_sword", () -> new TrainingSwordItem(new Item.Properties()));
 
+    /** Vanilla shield behaviour and durability; Epic Fight type in data/goddessrpg/capabilities/weapons. */
+    public static final DeferredItem<ShieldItem> TRAINING_SHIELD =
+            ITEMS.register("training_shield", () -> new ShieldItem(new Item.Properties().durability(336)));
+
     private RpgItems() {}
 
     public static void register(IEventBus modBus) {
@@ -50,6 +55,7 @@ public final class RpgItems {
         modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
             if (e.getTabKey() == CreativeModeTabs.COMBAT) {
                 e.accept(TRAINING_SWORD.get());
+                e.accept(TRAINING_SHIELD.get());
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(REAWAKENING_CRYSTAL.get());

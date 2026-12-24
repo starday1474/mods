@@ -15,6 +15,14 @@ public final class ClientSync {
         }
     }
 
+    /** Merges a level/xp change into the data the client already has. */
+    public static void applyXp(dev.goddessrpg.player.RpgSync.XpPayload payload) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player != null) {
+            mc.player.setData(RpgAttachments.DATA, payload.applyTo(RpgAttachments.get(mc.player)));
+        }
+    }
+
     private static volatile double manaMax;
 
     public static void applyMana(double mana, double max) {

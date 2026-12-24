@@ -23,6 +23,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -115,7 +116,7 @@ public final class SkillEffects {
         NeoForge.EVENT_BUS.addListener(SkillEffects::onIncomingDamage);
         NeoForge.EVENT_BUS.addListener(SkillEffects::onDamageDealt);
         NeoForge.EVENT_BUS.addListener((LivingEquipmentChangeEvent e) -> {
-            if (e.getEntity() instanceof ServerPlayer sp) {
+            if (e.getEntity() instanceof ServerPlayer sp && affectsPassives(e.getSlot(), e.getFrom(), e.getTo())) {
                 refreshPassives(sp);
             }
         });
@@ -326,6 +327,14 @@ public final class SkillEffects {
                 inst.addTransientModifier(w.modifier());
             }
         });
+    }
+
+    /**
+     * Whether an equipment change can change a {@code requires} condition: only a different item in a hand can. The
+     * event also fires for every point of durability lost, i.e. on nearly every hit.
+     */
+    public static boolean affectsPassives(EquipmentSlot slot, ItemStack from, ItemStack to) {
+        return slot.getType() == EquipmentSlot.Type.HAND && !ItemStack.isSameItem(from, to);
     }
 
     private static boolean requirementMet(ServerPlayer player, Optional<String> requires) {

@@ -1,6 +1,8 @@
 package dev.goddessrpg.player;
 
 import dev.goddessrpg.GoddessRpg;
+import dev.goddessrpg.rules.Field;
+import dev.goddessrpg.rules.LevelProgress;
 import java.util.function.Supplier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
@@ -24,9 +26,15 @@ public final class RpgAttachments {
         return player.getData(DATA);
     }
 
-    /** Stores the data and pushes it to the owning client. */
+    /** Stores the data; the owning client gets it at the end of the tick (see {@link RpgSync}). */
     public static void set(ServerPlayer player, RpgPlayerData data) {
         player.setData(DATA, data);
-        RpgSync.send(player);
+        RpgSync.markAll(player);
+    }
+
+    /** Stores a level/xp change of one field; only that field is sent. */
+    public static void setXp(ServerPlayer player, Field field, LevelProgress progress) {
+        player.setData(DATA, get(player).withXp(field, progress));
+        RpgSync.markXp(player, field);
     }
 }
