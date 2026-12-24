@@ -22,7 +22,7 @@ public final class SkillService {
     public enum LearnResult { OK, ALREADY, NOT_ALLOWED, UNKNOWN }
 
     /** BUSY: another attack animation is playing. UNAVAILABLE: the mod that provides its effect is missing. */
-    public enum CastResult { OK, EMPTY_SLOT, NOT_LEARNED, WRONG_CLASS, COOLDOWN, NO_STAMINA, NO_MANA, BUSY, UNAVAILABLE }
+    public enum CastResult { OK, EMPTY_SLOT, NOT_LEARNED, WRONG_CLASS, COOLDOWN, NO_STAMINA, NO_MANA, BUSY, UNAVAILABLE, LOW_CIRCLE }
 
     public static void register() {
         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent e) -> {
@@ -160,7 +160,8 @@ public final class SkillService {
         if (!SkillCooldowns.isReady(player, id)) {
             return CastResult.COOLDOWN;
         }
-        if (!player.isAlive() || player.isSpectator() || SkillAnimations.busy(player)) {
+        if (!player.isAlive() || player.isSpectator() || SkillAnimations.busy(player)
+                || dev.goddessrpg.spell.SpellCasting.casting(player)) {
             return CastResult.BUSY;
         }
         if (!SkillAnimations.hasStamina(player, def.staminaCost())) {

@@ -31,7 +31,8 @@ public record SpellTuning(
         Balance balance,
         HiddenBonus hidden,
         CircleTuning circle,
-        double damagePerLevel) {
+        double damagePerLevel,
+        Casting casting) {
 
     /**
      * {@code targets}: foes one cast is expected to hit; {@code pierceTargets}: how many more with pierce;
@@ -139,6 +140,20 @@ public record SpellTuning(
         ).apply(i, CircleTuning::new));
     }
 
+    /**
+     * {@code interruptDamageShare}: a hit of this share of max health breaks the cast; {@code moveSpeed}: walking speed
+     * while preparing; {@code minCharge}: share of the full charge needed to fire at all; {@code maxHoldSec}: how long a
+     * full charge can be held before it fires by itself.
+     */
+    public record Casting(double interruptDamageShare, double moveSpeed, double minCharge, double maxHoldSec) {
+        static final Codec<Casting> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.DOUBLE.fieldOf("interrupt_damage_share").forGetter(Casting::interruptDamageShare),
+                Codec.doubleRange(0, 1).fieldOf("move_speed").forGetter(Casting::moveSpeed),
+                Codec.doubleRange(0, 1).fieldOf("min_charge").forGetter(Casting::minCharge),
+                Codec.doubleRange(0, 60).fieldOf("max_hold_sec").forGetter(Casting::maxHoldSec)
+        ).apply(i, Casting::new));
+    }
+
     /** Every enum value must be there, so evaluating a valid recipe can never miss a number. */
     private static <E extends Enum<E>, V> Codec<Map<E, V>> table(Class<E> type, Codec<V> value) {
         return Codec.unboundedMap(SpellRecipe.codec(type), value).validate(m -> {
@@ -161,7 +176,8 @@ public record SpellTuning(
             Balance.CODEC.fieldOf("balance").forGetter(SpellTuning::balance),
             HiddenBonus.CODEC.fieldOf("hidden").forGetter(SpellTuning::hidden),
             CircleTuning.CODEC.fieldOf("circle").forGetter(SpellTuning::circle),
-            Codec.DOUBLE.fieldOf("damage_per_level").forGetter(SpellTuning::damagePerLevel)
+            Codec.DOUBLE.fieldOf("damage_per_level").forGetter(SpellTuning::damagePerLevel),
+            Casting.CODEC.fieldOf("casting").forGetter(SpellTuning::casting)
     ).apply(i, SpellTuning::new));
 
     /** The file shipped in the mod; used until data packs load and when a data pack's own file is broken. */

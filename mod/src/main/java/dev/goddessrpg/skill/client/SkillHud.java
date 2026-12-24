@@ -73,6 +73,7 @@ public final class SkillHud {
                 g.pose().popPose();
             }
         }
+        dev.goddessrpg.spell.client.CastBar.render(g, w, h);
         double max = ClientSync.manaMax();
         if (max > 0) {
             HudLayout.Rect bar = HudLayout.manaBar(w, h);

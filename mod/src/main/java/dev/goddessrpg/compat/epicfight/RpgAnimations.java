@@ -87,6 +87,10 @@ public final class RpgAnimations {
     }
 
     private static ActionAnimation action(AnimIndex.Entry entry, ActionAnimation animation) {
+        if (entry.name().startsWith("mage_")) {
+            animation.removeState(EntityState.TURNING_LOCKED); // spells go where the player looks at release
+            return animation;
+        }
         if (!entry.name().startsWith("archer_")) return animation;
         animation.removeState(EntityState.TURNING_LOCKED);
         if (entry.phase() != null) {

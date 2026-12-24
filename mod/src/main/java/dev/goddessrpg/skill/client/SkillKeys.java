@@ -75,6 +75,7 @@ public final class SkillKeys {
         @SubscribeEvent
         public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
             ClientSkillState.reset();
+            dev.goddessrpg.spell.client.CastBar.reset();
             ClientTomeData.reset();
         }
     }

@@ -45,6 +45,15 @@ public record SpellRecipe(Shape shape, Cast cast) {
             traits = traits.stream().sorted().toList();
         }
 
+        /** Same for every way of casting it; the cooldown is kept under this name. */
+        public String key() {
+            return "spell/" + id(form) + "/" + join(elements) + "/" + join(traits);
+        }
+
+        private static String join(List<? extends Enum<?>> parts) {
+            return parts.stream().map(SpellRecipe::id).collect(java.util.stream.Collectors.joining("+"));
+        }
+
         private DataResult<Shape> validate() {
             if (elements.isEmpty() || elements.size() > MAX_ELEMENTS) {
                 return DataResult.error(() -> "A spell needs 1 to " + MAX_ELEMENTS + " elements: " + elements);
@@ -67,7 +76,8 @@ public record SpellRecipe(Shape shape, Cast cast) {
 
     /** Rejects impossible recipes, so anything read through it is safe to evaluate. */
     public static final Codec<SpellRecipe> CODEC = RecordCodecBuilder.create(i -> i.group(
-            Shape.CODEC.fieldOf("shape").forGetter(SpellRecipe::shape),
+            // lazy: Shape's own set-up calls back into this class, so it may not be ready here
+            Codec.lazyInitialized(() -> Shape.CODEC).fieldOf("shape").forGetter(SpellRecipe::shape),
             codec(Cast.class).fieldOf("cast").forGetter(SpellRecipe::cast)
     ).apply(i, SpellRecipe::new));
 }

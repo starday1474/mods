@@ -27,5 +27,7 @@
      "translate": {"Root": [0.0, 0.0, -0.07]}}
   ],
   "group": "mage",
+  "layer": {"layer": "COMPOSITE_LAYER", "priority": "MIDDLE",
+            "masks": [{"livingmotion": "ALL", "type": "root_upper_joints"}]},
   "desc_ko": "왼발을 앞에 두고 골반과 몸을 왼쪽 뒤로 감아 왼손을 허리 뒤춤에 둔 채 원을 그리며 힘을 모으고, 숨에 맞춰 몸이 더 감기고 가라앉으며 지팡이 끝은 앞을 겨눈 채 맥박 치듯 떨린다"
 }

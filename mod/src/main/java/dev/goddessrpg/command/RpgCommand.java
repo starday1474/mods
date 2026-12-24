@@ -80,6 +80,7 @@ public final class RpgCommand {
                                                 AnimIndex.entries().stream().map(AnimIndex.Entry::name), b))
                                         .executes(RpgCommand::animPlay)))
                         .then(Commands.literal("stop").executes(RpgCommand::animStop)))
+                .then(SpellCommand.node())
                 .then(Commands.literal("check").executes(RpgCommand::check))
                 .then(Commands.literal("reset")
                         .executes(c -> reset(c, c.getSource().getPlayerOrException()))

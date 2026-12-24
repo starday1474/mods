@@ -21,5 +21,7 @@
      "translate": {"Root": [0.0, 0.0, -0.05]}}
   ],
   "group": "mage",
+  "layer": {"layer": "COMPOSITE_LAYER", "priority": "MIDDLE",
+            "masks": [{"livingmotion": "ALL", "type": "root_upper_joints"}]},
   "desc_ko": "지팡이를 얼굴 앞에 비스듬히 세워 든 채 왼손으로 지팡이 곁에서 원을 그리며 힘을 반죽하듯 모으고, 숨에 맞춰 가슴과 어깨, 지팡이가 오르내리며 영창을 이어 간다"
 }

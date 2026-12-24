@@ -41,6 +41,21 @@ public final class SkillAnimations {
         }).orElse(false);
     }
 
+    /** True when something else took over the body: an attack, a dodge, being hurt or knocked down. */
+    public static boolean disturbed(ServerPlayer player) {
+        return patch(player).map(p -> {
+            EntityState s = p.getEntityState();
+            return s != null && (s.attacking() || s.inaction() || s.hurt() || s.knockDown());
+        }).orElse(false);
+    }
+
+    public static boolean hurt(ServerPlayer player) {
+        return patch(player).map(p -> {
+            EntityState s = p.getEntityState();
+            return s != null && (s.hurt() || s.knockDown());
+        }).orElse(false);
+    }
+
     /** True when the player can pay {@code cost} stamina; players without a patch have no stamina system. */
     public static boolean hasStamina(ServerPlayer player, double cost) {
         if (cost <= 0) {
