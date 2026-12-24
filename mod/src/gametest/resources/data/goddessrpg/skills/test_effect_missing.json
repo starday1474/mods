@@ -1,0 +1,19 @@
+{
+  "class": "vanguard",
+  "field": "defense",
+  "kind": "active",
+  "unlock": {
+    "type": "book"
+  },
+  "cooldown": 5,
+  "stamina": 1,
+  "effect": {
+    "type": "mob_effect",
+    "effect": "nosuchmod:aura",
+    "duration_sec": 5
+  },
+  "map": {
+    "x": 4,
+    "y": 9
+  }
+}

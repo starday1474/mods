@@ -11,6 +11,10 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 repositories {
     mavenCentral()
+    exclusiveContent {
+        forRepository { maven { url 'https://cursemaven.com' } }
+        filter { includeGroup 'curse.maven' }
+    }
 }
 
 sourceSets {
@@ -31,6 +35,15 @@ def efJar = files('../.cache/jars/epic-fight-21.17.3.1-mc1.21.1-neoforge.jar')
 // Epic Fight Extra (modpack): the balanced moveset (data/goddessrpg/movesets/balanced.json) uses its epicfightx: animations.
 // Runtime only; without it the ids fail to resolve and the moveset falls back to EF's sword combo.
 def efxJar = files('../.cache/jars/epicfight-extra-neoforge1.21.1-1.2.2.jar')
+
+// CurseForge project and file ids: pack/mods/*.pw.toml.
+def ftbTeams = 'curse.maven:ftb-teams-forge-404468:9434081'
+// -PpackMods: run the game tests with the weapon and team mods of the modpack installed (InteropGameTest).
+def packMods = [ftbTeams, 'curse.maven:ftb-library-forge-404465:9350706', 'curse.maven:architectury-api-419699:9608861',
+        fileTree('../.cache/jars') {
+            include 'WeaponsOfMiracles-*', 'simplyswords-*', 'SimplyTooltips-*', 'fzzy_config-*', 'kotlinforforge-*',
+                    'epic-knights-*', 'cloth-config-*', 'epicfightcompat-*', 'efweaponscompat-*'
+        }]
 
 neoForge {
     version = '21.1.266'
@@ -57,11 +70,17 @@ neoForge {
 
 dependencies {
     compileOnly efJar
+    compileOnly(ftbTeams) { transitive = false }
     localRuntime efJar
     localRuntime efxJar
     gametestCompileOnly efJar
+    gametestCompileOnly(ftbTeams) { transitive = false }
+    gametestCompileOnly('curse.maven:ftb-library-forge-404465:9350706') { transitive = false }
     gametestLocalRuntime efJar
     gametestLocalRuntime efxJar
+    if (project.hasProperty('packMods')) {
+        packMods.each { gametestLocalRuntime it }
+    }
 
     testImplementation platform('org.junit:junit-bom:5.10.2')
     testImplementation 'org.junit.jupiter:junit-jupiter'

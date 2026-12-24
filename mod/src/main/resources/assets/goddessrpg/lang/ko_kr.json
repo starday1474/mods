@@ -91,6 +91,8 @@
   "goddessrpg.cast.cooldown": "아직 쓸 수 없습니다 (재사용 대기)",
   "goddessrpg.cast.no_stamina": "스태미나가 부족합니다",
   "goddessrpg.cast.no_mana": "마력이 부족합니다",
+  "goddessrpg.cast.unavailable": "필요한 모드가 없어 쓸 수 없습니다",
+  "goddessrpg.check.header": "연동 검사: 확인할 항목 %s개",
   "goddessrpg.cast.busy": "다른 동작 중입니다",
   "attribute.name.goddessrpg.damage_taken": "받는 피해 배율",
   "goddessrpg.skill.balanced_shield_bash": "방패 밀치기",

@@ -1,0 +1,22 @@
+{
+  "class": "vanguard",
+  "field": "defense",
+  "kind": "active",
+  "unlock": {
+    "type": "book"
+  },
+  "cooldown": 5,
+  "stamina": 1,
+  "effect": {
+    "type": "mob_effect",
+    "effect": "minecraft:strength",
+    "duration_sec": 8,
+    "amplifier": 1,
+    "target": "allies",
+    "radius": 6
+  },
+  "map": {
+    "x": 1,
+    "y": 9
+  }
+}

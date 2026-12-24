@@ -88,6 +88,8 @@ python3 prism/build_instance.py build/RPG-modpack-test.zip --pack-url https://ra
 - [ ] `/give @s goddessrpg:training_sword` → 3연격 동작이 나온다
 - [ ] 새 캐릭터를 밸런스형으로 만들면 수련용 검과 왼손에 수련용 방패가 들어온다. 방패를 들면 막아진다
 - [ ] 몹을 여러 번 때린 뒤 모험가의 서를 열면 검술 숙련도가 오른 만큼 보인다
+- [ ] `/goddessrpg check`가 0개를 보고한다 ([연동 데이터](../design/mod-interop.md))
+- [ ] Weapons of Miracles 무기로 몹을 때리면 숙련도가 오른다
 - [ ] 수련용 검 3연격의 궤적·손목 각도·검기(트레일)가 자연스럽고, 3타 후 뒤로 미끄러지지 않는다
 
 ### 0.3.x 시험 (캐릭터 만들기, 스킬, 모험가의 서, 균형 장비)

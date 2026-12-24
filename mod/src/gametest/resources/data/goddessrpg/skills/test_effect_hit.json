@@ -1,0 +1,22 @@
+{
+  "class": "vanguard",
+  "field": "defense",
+  "kind": "active",
+  "unlock": {
+    "type": "book"
+  },
+  "cooldown": 5,
+  "stamina": 1,
+  "animation": "balanced_shield_bash",
+  "effect": {
+    "type": "mob_effect",
+    "effect": "minecraft:glowing",
+    "duration_sec": 5,
+    "target": "hit",
+    "damage_mult": 1.5
+  },
+  "map": {
+    "x": 3,
+    "y": 9
+  }
+}

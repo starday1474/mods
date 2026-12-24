@@ -84,6 +84,8 @@
   "goddessrpg.cast.cooldown": "Not ready yet",
   "goddessrpg.cast.no_stamina": "Not enough stamina",
   "goddessrpg.cast.no_mana": "Not enough mana",
+  "goddessrpg.cast.unavailable": "A mod this skill needs is not installed",
+  "goddessrpg.check.header": "Interop check: %s item(s) to look at",
   "goddessrpg.cast.busy": "Busy with another move",
   "attribute.name.goddessrpg.damage_taken": "Damage taken multiplier",
   "goddessrpg.skill.balanced_shield_bash": "Shield Bash",

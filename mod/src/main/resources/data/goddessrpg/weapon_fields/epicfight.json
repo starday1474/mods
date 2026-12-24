@@ -1,0 +1,37 @@
+{
+  "fields": {
+    "sword": [
+      "sword",
+      "longsword",
+      "greatsword",
+      "tachi",
+      "uchigatana",
+      "dagger",
+      "axe",
+      "spear",
+      "trident",
+      "fist",
+      "hoe"
+    ],
+    "archery": [
+      "bow",
+      "crossbow",
+      "ranged"
+    ],
+    "none": [
+      "not_weapon",
+      "pickaxe",
+      "shovel",
+      "shield"
+    ]
+  },
+  "groups": {
+    "sword": [
+      "sword",
+      "longsword",
+      "greatsword",
+      "tachi",
+      "uchigatana"
+    ]
+  }
+}

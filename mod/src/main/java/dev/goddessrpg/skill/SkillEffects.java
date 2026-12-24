@@ -3,13 +3,13 @@ package dev.goddessrpg.skill;
 import com.mojang.logging.LogUtils;
 import dev.goddessrpg.GoddessRpg;
 import dev.goddessrpg.compat.epicfight.SkillAnimations;
+import dev.goddessrpg.growth.WeaponFields;
 import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.player.RpgPlayerData;
 import dev.goddessrpg.rules.SkillDef;
 import dev.goddessrpg.rules.SkillRules;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -46,7 +46,6 @@ import net.neoforged.neoforge.event.tick.ServerTickEvent;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import org.slf4j.Logger;
-import yesman.epicfight.world.capabilities.EpicFightCapabilities;
 
 /**
  * Skill effects. Parameter keys per effect type are fixed (task 4 brief):
@@ -58,8 +57,11 @@ import yesman.epicfight.world.capabilities.EpicFightCapabilities;
  *   <li>{@code counter_window}: {@code window_sec}, {@code damage_mult}. The first hit from an attacker within the window
  *   is cancelled and answered with the skill animation plus the strike multiplier.</li>
  *   <li>{@code buff}: {@code duration_sec}, {@code damage_taken_mult}, {@code move_speed_mult}.</li>
+ *   <li>{@code mob_effect}: {@code effect} (id of any mod's effect), {@code duration_sec}, {@code amplifier} (0 = level I),
+ *   {@code target} ({@code self}, {@code allies}, {@code enemies}, {@code hit}) and {@code radius}; {@code hit} runs as
+ *   an animation_strike ({@code damage_mult}) and gives the effect to what it hits. See {@link MobEffectSkill}.</li>
  *   <li>{@code passive_attribute}: {@code attack_damage_pct} (percent), {@code armor_flat}, {@code requires}
- *   ({@code "sword"} or {@code "shield_offhand"}, a string param).</li>
+ *   ({@code "shield_offhand"} or a weapon group of the {@link dev.goddessrpg.rules.WeaponTable}, a string param).</li>
  * </ul>
  * Temporary modifiers are transient and are removed by server game time ({@link ServerTickEvent}), so an interrupted
  * animation never leaves a multiplier behind. Passive modifiers use one stable id per skill and attribute, so
@@ -86,7 +88,6 @@ public final class SkillEffects {
     private static final ResourceLocation BUFF_SPEED_ID = id("skill_buff/move_speed");
     private static final String PASSIVE_PREFIX = "passive/";
     private static final int STRIKE_MARGIN_TICKS = 2;
-    private static final Set<String> SWORD_CATEGORIES = Set.of("sword", "longsword", "greatsword", "tachi", "uchigatana");
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(GoddessRpg.MODID, path);
@@ -97,6 +98,8 @@ public final class SkillEffects {
         long strikeUntil = Long.MIN_VALUE;
         double knockback;
         double stunSec;
+        /** Given to targets the current strike hits; null for none. */
+        MobEffectInstance onHit;
         long counterUntil = Long.MIN_VALUE;
         double counterMult = 1.0;
         Optional<String> counterAnimation = Optional.empty();
@@ -157,6 +160,24 @@ public final class SkillEffects {
         EXPIRIES.keySet().removeIf(k -> k.startsWith(id + "|"));
     }
 
+    /** False when the skill needs an effect from a mod that is not installed; casting it would do nothing. */
+    public static boolean available(SkillDef def) {
+        return !def.effect().type().equals(MobEffectSkill.TYPE) || MobEffectSkill.resolve(def.effect()).isPresent();
+    }
+
+    private static void mobEffect(ServerPlayer player, SkillDef def, SkillDef.Effect e) {
+        MobEffectSkill.resolve(e).ifPresent(type -> {
+            MobEffectInstance effect = MobEffectSkill.instance(type, e);
+            if (MobEffectSkill.target(e).equals("hit")) {
+                strike(player, def.animation(), e.param("damage_mult", 1.0), 0, 0);
+                runtime(player).onHit = effect;
+            } else {
+                MobEffectSkill.applyArea(player, e, effect);
+                def.animation().ifPresent(a -> SkillAnimations.play(player, a));
+            }
+        });
+    }
+
     /** Applies a validated, already-paid cast. */
     public static void apply(ServerPlayer player, SkillDef def) {
         SkillDef.Effect e = def.effect();
@@ -171,6 +192,7 @@ public final class SkillEffects {
                 r.counterAnimation = def.animation();
             }
             case "buff" -> buff(player, def, e);
+            case MobEffectSkill.TYPE -> mobEffect(player, def, e);
             case "passive_attribute" -> refreshPassives(player);
             default -> LOG.warn("Skill {} has unknown effect type {}", def.id(), e.type());
         }
@@ -189,6 +211,7 @@ public final class SkillEffects {
         r.strikeUntil = until;
         r.knockback = knockback;
         r.stunSec = stunSec;
+        r.onHit = null;
         r.struck.clear();
     }
 
@@ -252,14 +275,14 @@ public final class SkillEffects {
         }
     }
 
-    /** knockback_stun: only the caster's own melee hits (direct entity = caster), once per target per cast. */
+    /** knockback_stun and mob_effect on hit: only the caster's own melee hits (direct entity = caster), once per target per cast. */
     private static void onDamageDealt(LivingDamageEvent.Post e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer player) || e.getSource().getDirectEntity() != player
                 || e.getEntity() == player) {
             return;
         }
         Runtime r = RUNTIME.get(player.getUUID());
-        if (r == null || r.strikeUntil < now(player) || (r.knockback <= 0 && r.stunSec <= 0)) {
+        if (r == null || r.strikeUntil < now(player) || (r.knockback <= 0 && r.stunSec <= 0 && r.onHit == null)) {
             return;
         }
         LivingEntity target = e.getEntity();
@@ -272,6 +295,9 @@ public final class SkillEffects {
         }
         if (r.stunSec > 0) {
             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, (int) Math.round(r.stunSec * 20.0), 3), player);
+        }
+        if (r.onHit != null) {
+            MobEffectSkill.give(player, target, r.onHit);
         }
     }
 
@@ -342,24 +368,13 @@ public final class SkillEffects {
             return true;
         }
         return switch (requires.get()) {
-            case "sword" -> isSword(player.getMainHandItem());
             case "shield_offhand" -> {
                 ItemStack off = player.getOffhandItem();
                 yield off.getItem() instanceof ShieldItem || off.canPerformAction(ItemAbilities.SHIELD_BLOCK);
             }
-            default -> false;
+            case "sword" -> player.getMainHandItem().getItem() instanceof SwordItem
+                    || WeaponFields.inGroup(player.getMainHandItem(), "sword");
+            default -> WeaponFields.inGroup(player.getMainHandItem(), requires.get());
         };
-    }
-
-    private static boolean isSword(ItemStack stack) {
-        if (stack.isEmpty()) {
-            return false;
-        }
-        if (stack.getItem() instanceof SwordItem) {
-            return true;
-        }
-        var cap = EpicFightCapabilities.getItemStackCapability(stack);
-        return cap != null && cap.getWeaponCategory() != null
-                && SWORD_CATEGORIES.contains(cap.getWeaponCategory().toString().toLowerCase(Locale.ROOT));
     }
 }

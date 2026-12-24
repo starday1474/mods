@@ -9,6 +9,7 @@ import dev.goddessrpg.rules.AllocationRules.AllocationTuning;
 import dev.goddessrpg.rules.GrowthTuning;
 import dev.goddessrpg.rules.ManaRules.ManaTuning;
 import dev.goddessrpg.rules.InquiryData.Subtype;
+import dev.goddessrpg.rules.WeaponTable;
 import java.io.IOException;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -27,15 +28,16 @@ import org.slf4j.Logger;
  * <li>{@code data/goddessrpg/tuning/growth.json}, {@code tuning/mana.json}, {@code tuning/allocation.json}</li>
  * <li>{@code data/goddessrpg/subtypes/<id>.json} ({@code {"class":..,"available":..}}, id = file name)</li>
  * <li>{@code data/goddessrpg/tomes/<id>.json} ({@code {"knowledge":..,"title":..}}, id = file name)</li>
+ * <li>{@code data/goddessrpg/weapon_fields/*.json}, merged in name order ({@link WeaponTable})</li>
  * </ul>
  */
 public final class RpgDataLoader extends SimplePreparableReloadListener<RpgDataLoader.Snapshot> {
     private static final Logger LOGGER = LogUtils.getLogger();
     public record Snapshot(GrowthTuning tuning, ManaTuning mana, AllocationTuning allocation, List<Subtype> subtypes,
-                           Map<String, TomeData> tomes) {}
+                           Map<String, TomeData> tomes, WeaponTable weapons) {}
 
     private static volatile Snapshot current = new Snapshot(GrowthTuning.DEFAULT, ManaTuning.DEFAULT,
-            AllocationTuning.DEFAULT, List.of(), Map.of());
+            AllocationTuning.DEFAULT, List.of(), Map.of(), WeaponTable.EMPTY);
 
     public static GrowthTuning tuning() {
         return current.tuning();
@@ -47,6 +49,10 @@ public final class RpgDataLoader extends SimplePreparableReloadListener<RpgDataL
 
     public static AllocationTuning allocationTuning() {
         return current.allocation();
+    }
+
+    public static WeaponTable weaponTable() {
+        return current.weapons();
     }
 
     public static List<Subtype> subtypes() {
@@ -124,7 +130,15 @@ public final class RpgDataLoader extends SimplePreparableReloadListener<RpgDataL
                                     .resultOrPartial(err -> LOGGER.error("Bad tome {}: {}", name, err)))
                             .ifPresent(t -> tomes.put(name, t));
                 });
-        return new Snapshot(tuning, mana, allocation, List.copyOf(subtypes), Map.copyOf(tomes));
+        WeaponTable weapons = WeaponTable.EMPTY;
+        // listResources is sorted by path, so files merge in name order
+        for (ResourceLocation loc : rm.listResources("weapon_fields",
+                l -> l.getNamespace().equals(GoddessRpg.MODID) && l.getPath().endsWith(".json")).keySet()) {
+            weapons = weapons.merge(readJson(rm, loc).flatMap(j -> WeaponTable.CODEC.parse(JsonOps.INSTANCE, j)
+                    .resultOrPartial(err -> LOGGER.error("Bad {}: {}", loc, err))).orElse(WeaponTable.EMPTY));
+        }
+        weapons.errors().forEach(err -> LOGGER.error("weapon_fields: {}", err));
+        return new Snapshot(tuning, mana, allocation, List.copyOf(subtypes), Map.copyOf(tomes), weapons);
     }
 
     @Override

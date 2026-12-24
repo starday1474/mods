@@ -80,6 +80,7 @@ public final class RpgCommand {
                                                 AnimIndex.entries().stream().map(AnimIndex.Entry::name), b))
                                         .executes(RpgCommand::animPlay)))
                         .then(Commands.literal("stop").executes(RpgCommand::animStop)))
+                .then(Commands.literal("check").executes(RpgCommand::check))
                 .then(Commands.literal("reset")
                         .executes(c -> reset(c, c.getSource().getPlayerOrException()))
                         .then(Commands.argument("player", EntityArgument.player())
@@ -144,6 +145,14 @@ public final class RpgCommand {
         RpgAttachments.setXp(p, f, lp);
         dev.goddessrpg.growth.GrowthEvents.onLevelChange(p, f, before, lp.level());
         return lp;
+    }
+
+    /** Lists ids in our data that no installed mod provides. */
+    private static int check(CommandContext<CommandSourceStack> c) {
+        var found = dev.goddessrpg.compat.InteropCheck.run();
+        c.getSource().sendSuccess(() -> Component.translatable("goddessrpg.check.header", found.size()), false);
+        found.forEach(f -> c.getSource().sendSuccess(() -> Component.literal(" - " + f), false));
+        return found.size();
     }
 
     private static int animList(CommandContext<CommandSourceStack> c) {

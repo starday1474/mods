@@ -34,6 +34,7 @@ public class GoddessRpg {
         EfSkillPolicy.register();
         dev.goddessrpg.compat.epicfight.EfInnatePolicy.register();
         GrowthEvents.register();
+        dev.goddessrpg.compat.InteropCheck.register();
         RpgItems.register(modBus);
         RpgAnimations.register(modBus);
         RpgWeaponTypes.register(modBus);

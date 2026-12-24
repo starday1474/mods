@@ -1,0 +1,18 @@
+{
+  "fields": {
+    "sword": [
+      "agony",
+      "torment",
+      "ruine",
+      "staff",
+      "greataxe",
+      "antitheus",
+      "moonless",
+      "gesetz",
+      "napoleon"
+    ],
+    "archery": [
+      "enderblaster"
+    ]
+  }
+}
