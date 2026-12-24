@@ -37,6 +37,7 @@ public class GoddessRpg {
         dev.goddessrpg.compat.InteropCheck.register();
         RpgItems.register(modBus);
         RpgAnimations.register(modBus);
+        dev.goddessrpg.compat.epicfight.BowPractice.register(modBus);
         RpgWeaponTypes.register(modBus);
         NeoForge.EVENT_BUS.addListener((AddReloadListenerEvent e) -> {
             e.addListener(new RpgDataLoader());

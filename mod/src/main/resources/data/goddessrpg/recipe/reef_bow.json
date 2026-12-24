@@ -1,0 +1,36 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "cataclysm"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FCB",
+    "PAP",
+    "BPF"
+  ],
+  "key": {
+    "C": {
+      "item": "cataclysm:crystallized_coral_fragments"
+    },
+    "F": {
+      "item": "minecraft:fire_coral_block"
+    },
+    "B": {
+      "item": "minecraft:brain_coral_block"
+    },
+    "P": {
+      "item": "minecraft:prismarine_crystals"
+    },
+    "A": {
+      "item": "goddessrpg:frost_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:reef_bow",
+    "count": 1
+  }
+}

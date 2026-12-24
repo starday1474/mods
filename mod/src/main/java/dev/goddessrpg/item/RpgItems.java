@@ -47,6 +47,10 @@ public final class RpgItems {
     public static final DeferredItem<ShieldItem> TRAINING_SHIELD =
             ITEMS.register("training_shield", () -> new ShieldItem(new Item.Properties().durability(336)));
 
+    public static final java.util.List<DeferredItem<GreatbowItem>> GREATBOWS =
+            java.util.Arrays.stream(GreatbowItem.Type.values())
+                    .map(type -> ITEMS.register(type.id(), () -> new GreatbowItem(type))).toList();
+
     private RpgItems() {}
 
     public static void register(IEventBus modBus) {
@@ -56,6 +60,7 @@ public final class RpgItems {
             if (e.getTabKey() == CreativeModeTabs.COMBAT) {
                 e.accept(TRAINING_SWORD.get());
                 e.accept(TRAINING_SHIELD.get());
+                GREATBOWS.forEach(bow -> e.accept(bow.get()));
             }
             if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
                 e.accept(REAWAKENING_CRYSTAL.get());

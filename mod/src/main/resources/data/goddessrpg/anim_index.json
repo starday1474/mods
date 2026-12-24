@@ -1,38 +1,58 @@
 [
  {
-  "name": "archer_arc_shot",
+  "name": "archer_backstep_shot",
   "kind": "cast",
   "length": 0.8,
   "phase": {
-   "antic": 0.3333,
-   "contact": 0.4,
-   "recovery": 0.5667
+   "antic": 0.25,
+   "contact": 0.3,
+   "recovery": 0.5
   }
  },
  {
-  "name": "archer_backstep_shot",
-  "kind": "cast",
-  "length": 0.75,
-  "phase": {
-   "antic": 0.2667,
-   "contact": 0.3333,
-   "recovery": 0.4667
-  }
+  "name": "archer_carry",
+  "kind": "loop",
+  "length": 2.0,
+  "phase": null
+ },
+ {
+  "name": "archer_charge_hold",
+  "kind": "loop",
+  "length": 1.6,
+  "phase": null
  },
  {
   "name": "archer_charge_shot",
-  "kind": "cast",
-  "length": 0.6,
+  "kind": "upper",
+  "length": 0.5,
   "phase": {
-   "antic": 0.1333,
-   "contact": 0.2,
-   "recovery": 0.3667
+   "antic": 0.1,
+   "contact": 0.15,
+   "recovery": 0.3
   }
  },
  {
   "name": "archer_charge_step",
   "kind": "action",
-  "length": 0.5,
+  "length": 0.55,
+  "phase": null
+ },
+ {
+  "name": "archer_charge_step_back",
+  "kind": "action",
+  "length": 0.45,
+  "phase": null
+ },
+ {
+  "name": "archer_charge_step_forward",
+  "kind": "action",
+  "length": 0.45,
+  "phase": null
+ },
+ {
+  "name": "archer_charge_step_left",
+  "kind": "action",
+  "length": 0.55,
   "phase": null
  },
  {
@@ -42,43 +62,69 @@
   "phase": null
  },
  {
+  "name": "archer_draw_in",
+  "kind": "upper",
+  "length": 0.3,
+  "phase": null
+ },
+ {
   "name": "archer_follow_shot",
-  "kind": "cast",
-  "length": 0.6,
+  "kind": "upper",
+  "length": 0.45,
   "phase": {
-   "antic": 0.1667,
-   "contact": 0.2333,
-   "recovery": 0.4
+   "antic": 0.1,
+   "contact": 0.15,
+   "recovery": 0.25
   }
  },
  {
   "name": "archer_pierce_stance",
   "kind": "cast",
-  "length": 1.4,
+  "length": 1.5,
   "phase": {
-   "antic": 0.7333,
+   "antic": 0.75,
    "contact": 0.8,
-   "recovery": 1.0
+   "recovery": 1.15
+  }
+ },
+ {
+  "name": "archer_power_finish",
+  "kind": "upper",
+  "length": 0.95,
+  "phase": {
+   "antic": 0.45,
+   "contact": 0.5,
+   "recovery": 0.7
   }
  },
  {
   "name": "archer_power_shot",
-  "kind": "cast",
-  "length": 1.2,
+  "kind": "upper",
+  "length": 0.8,
   "phase": {
-   "antic": 0.6667,
-   "contact": 0.7333,
-   "recovery": 0.8667
+   "antic": 0.35,
+   "contact": 0.4,
+   "recovery": 0.55
   }
  },
  {
   "name": "archer_quick_shot",
-  "kind": "cast",
-  "length": 0.4,
+  "kind": "upper",
+  "length": 0.35,
   "phase": {
    "antic": 0.1,
-   "contact": 0.1667,
-   "recovery": 0.2667
+   "contact": 0.15,
+   "recovery": 0.35
+  }
+ },
+ {
+  "name": "archer_skill",
+  "kind": "upper",
+  "length": 0.8,
+  "phase": {
+   "antic": 0.25,
+   "contact": 0.35,
+   "recovery": 0.65
   }
  },
  {

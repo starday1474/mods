@@ -1,6 +1,8 @@
 package dev.goddessrpg.growth;
 
 import dev.goddessrpg.compat.epicfight.EfGuardHook;
+import dev.goddessrpg.compat.epicfight.BowPractice;
+import dev.goddessrpg.compat.epicfight.GreatbowArrow;
 import dev.goddessrpg.data.RpgDataLoader;
 import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.player.RpgPlayerData;
@@ -64,13 +66,20 @@ public final class GrowthEvents {
 
     private static void onDamage(LivingDamageEvent.Post e) {
         DamageSource src = e.getSource();
-        if (!(src.getEntity() instanceof ServerPlayer player) || src.getDirectEntity() != player) {
+        if (!(src.getEntity() instanceof ServerPlayer player)) {
             return;
         }
         LivingEntity target = e.getEntity();
         if (target instanceof Player || target instanceof ArmorStand) {
             return;
         }
+        if (src.getDirectEntity() instanceof GreatbowArrow arrow) {
+            if (e.getNewDamage() > 0 && arrow.consumeXpGrant()) {
+                grant(player, Field.ARCHERY, RpgDataLoader.tuning().hitXp());
+            }
+            return;
+        }
+        if (src.getDirectEntity() != player || BowPractice.equipped(player)) return;
         WeaponFields.fieldOf(player.getMainHandItem())
                 .ifPresent(f -> grant(player, f, RpgDataLoader.tuning().hitXp()));
     }

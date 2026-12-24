@@ -35,6 +35,27 @@ public final class AnimPlayer {
         return entry != null && attackSpeedMismatch(entry, player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED));
     }
 
+    public static boolean isPlaying(ServerPlayer player, String name) {
+        var patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch == null || !(patch.getAnimator() instanceof ServerAnimator server)) return false;
+        var current = server.animationPlayer;
+        return current != null && !current.isEmpty() && SkillAnimations.resolve(name)
+                .map(animation -> animation.equals(current.getRealAnimation())).orElse(false);
+    }
+
+    public static void stopIfPlaying(ServerPlayer player, String name) {
+        if (isPlaying(player, name)) stop(player);
+    }
+
+    public static void stopClip(ServerPlayer player, String name) {
+        AnimIndex.Entry entry = AnimIndex.find(name);
+        if (entry == null) return;
+        AnimationAccessor<StaticAnimation> acc = AnimationManager.byKey(entry.key());
+        if (acc == null || acc.get() == null) return;
+        ServerPlayerPatch patch = EpicFightCapabilities.getServerPlayerPatch(player);
+        if (patch != null) patch.stopPlaying(acc);
+    }
+
     public static Result play(ServerPlayer player, String name) {
         AnimIndex.Entry entry = AnimIndex.find(name);
         if (entry == null) {

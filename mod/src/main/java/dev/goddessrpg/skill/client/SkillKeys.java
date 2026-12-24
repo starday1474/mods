@@ -30,6 +30,7 @@ public final class SkillKeys {
     public static final List<KeyMapping> SLOTS = List.of(
             key("slot1", GLFW.GLFW_KEY_Z), key("slot2", GLFW.GLFW_KEY_X),
             key("slot3", GLFW.GLFW_KEY_C), key("slot4", GLFW.GLFW_KEY_V));
+    public static final KeyMapping BOW_SKILL = key("bow_skill", GLFW.GLFW_KEY_K);
     public static final KeyMapping TOME = key("tome", GLFW.GLFW_KEY_J);
 
     private static KeyMapping key(String name, int code) {
@@ -45,6 +46,7 @@ public final class SkillKeys {
         public static void onRegisterKeys(RegisterKeyMappingsEvent e) {
             SLOTS.forEach(e::register);
             e.register(TOME);
+            e.register(BOW_SKILL);
         }
     }
 

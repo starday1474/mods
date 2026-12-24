@@ -1,0 +1,33 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "mowziesmobs"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "GVG",
+    "BAB",
+    "GBG"
+  ],
+  "key": {
+    "V": {
+      "item": "mowziesmobs:sol_visage"
+    },
+    "G": {
+      "item": "minecraft:gold_block"
+    },
+    "B": {
+      "item": "minecraft:blaze_rod"
+    },
+    "A": {
+      "item": "goddessrpg:ember_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:sun_bow",
+    "count": 1
+  }
+}

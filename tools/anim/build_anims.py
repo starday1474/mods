@@ -4,7 +4,7 @@ Usage:
   python3 tools/anim/build_anims.py SRC_DIR OUT_DIR [--preview DIR] [--check] [--jar PATH] [--index PATH]
 
 Also writes the animation index (``--index``; default ``mod/src/main/resources/data/goddessrpg/anim_index.json``
-when OUT_DIR is the repo's generated folder, otherwise none): ``[{"name", "kind": "attack"|"cast"|"loop"|"action",
+when OUT_DIR is the repo's generated folder, otherwise none): ``[{"name", "kind": "attack"|"cast"|"loop"|"action"|"upper",
 "length", "phase": {...}|null}]`` sorted by name (kind = the source's explicit ``kind`` if given, else ``loop`` ->
 loop, ``phase`` -> attack, else action; ``phase`` is copied whenever the source has one).
 The mod reads it from the jar at animation-registration time (it lives under ``data/`` so it ships in the jar
@@ -35,9 +35,10 @@ Source format::
 * ``loop``: optional; first and last key must resolve to the same pose.
   ``root_back``: optional; without it Root translate y must never decrease
   (EF turns Root movement into player movement).
-* ``kind``: optional, ``"attack"`` | ``"cast"`` | ``"action"`` | ``"loop"``.  Default: loop if ``loop``, attack if
+* ``kind``: optional, ``"attack"`` | ``"cast"`` | ``"action"`` | ``"loop"`` | ``"upper"``.  Default: loop if ``loop``, attack if
   ``phase``, else action.  ``cast`` (heals, buffs, spells, shots) is registered as an Epic Fight ActionAnimation
   (fixed playback speed, no weapon collider, never deals melee damage); its ``phase`` is then only event timing.
+  ``upper`` is a non-repeating StaticAnimation for upper-body composite layers (``COMPOSITE_LAYER`` / ``HIGH``).
 * ``phase`` / ``trail`` are optional (attacks only); without ``trail`` (and ``layer``) no
   ``data/<name>.json`` is written.
 * ``phase`` is not written to the asset: it documents the ComboAttackAnimation
@@ -83,7 +84,7 @@ DEFAULT_JAR = REPO / ".cache/jars/epic-fight-21.17.3.1-mc1.21.1-neoforge.jar"
 DEFAULT_OUT = REPO / "mod/src/main/resources/assets/goddessrpg/animmodels/animations/biped/combat"
 DEFAULT_INDEX = REPO / "mod/src/main/resources/data/goddessrpg/anim_index.json"
 OFFHANDS = ("none", "shield", "sword", "bow")
-KINDS = ("attack", "cast", "action", "loop")
+KINDS = ("attack", "cast", "action", "loop", "upper")
 TRAIL_JOINTS = ("Tool_R", "Tool_L")
 EASES = ("linear", "in", "out", "inout", "back")
 BAKE_RANGE = (10, 60)

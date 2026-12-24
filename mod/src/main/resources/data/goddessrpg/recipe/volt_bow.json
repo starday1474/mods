@@ -1,0 +1,27 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "RCR",
+    "DAD",
+    "RCR"
+  ],
+  "key": {
+    "R": {
+      "item": "minecraft:lightning_rod"
+    },
+    "C": {
+      "item": "minecraft:copper_block"
+    },
+    "D": {
+      "item": "minecraft:redstone_block"
+    },
+    "A": {
+      "item": "goddessrpg:iron_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:volt_bow",
+    "count": 1
+  }
+}

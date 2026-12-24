@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "eternal_starlight"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PPP",
+    "SAS",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "eternal_starlight:tenacious_petal"
+    },
+    "S": {
+      "item": "minecraft:amethyst_shard"
+    },
+    "A": {
+      "item": "goddessrpg:thorn_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:moth_bow",
+    "count": 1
+  }
+}

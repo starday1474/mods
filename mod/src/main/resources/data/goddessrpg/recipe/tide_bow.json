@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "neoforge:mod_loaded",
+      "modid": "block_factorys_bosses"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "TPT",
+    "TAT",
+    "TPT"
+  ],
+  "key": {
+    "T": {
+      "item": "block_factorys_bosses:kraken_tooth"
+    },
+    "P": {
+      "item": "minecraft:prismarine_shard"
+    },
+    "A": {
+      "item": "goddessrpg:ash_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:tide_bow",
+    "count": 1
+  }
+}

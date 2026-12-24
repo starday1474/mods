@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "BFB",
+    "BAB",
+    "BFB"
+  ],
+  "key": {
+    "B": {
+      "item": "minecraft:bamboo"
+    },
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "A": {
+      "item": "goddessrpg:ash_bow"
+    }
+  },
+  "result": {
+    "id": "goddessrpg:reed_bow",
+    "count": 1
+  }
+}
