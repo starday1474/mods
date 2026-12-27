@@ -1,1 +1,2 @@
-{"form": "orb", "elements": ["fire"], "traits": ["homing", "explode"]}
+{"form": "orb", "elements": ["fire"], "traits": ["homing", "explode"],
+ "boost": {"radius": 0.5, "blast_radius": 1.5}}

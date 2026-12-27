@@ -161,6 +161,19 @@ class SpellRulesTest {
     }
 
     @Test
+    void hiddenSpellsMayBoostWhatTheirPartsDo() {
+        List<String> errors = new ArrayList<>();
+        String shape = "{'form':'spear','elements':['lightning'],'traits':['pierce','chain']";
+        var h = HiddenSpells.parse(Map.of("x", json(shape + ",'boost':{'pierce_foes':5}}")), errors::add);
+        assertEquals(new HiddenSpells.Boost(5, 0, 0, 0), h.boostOf(THUNDER_SPEAR));
+        assertEquals(T.traitEffects().pierceFoes() + 5, T.traitEffects().boosted(h.boostOf(THUNDER_SPEAR)).pierceFoes());
+        assertEquals(HiddenSpells.Boost.NONE, HiddenSpells.parse(Map.of("x", json(shape + "}")), errors::add).boostOf(THUNDER_SPEAR));
+        assertEquals(List.of(), errors);
+        HiddenSpells.parse(Map.of("x", json(shape + ",'boost':{'pierce_foes':'many'}}")), errors::add);
+        assertEquals(1, errors.size());
+    }
+
+    @Test
     void tuningWithAMissingPartOrUnknownSynergyIsRejected() {
         var j = SpellTuning.CODEC.encodeStart(JsonOps.INSTANCE, T).getOrThrow().getAsJsonObject();
         assertEquals(T, SpellTuning.CODEC.parse(JsonOps.INSTANCE, j).getOrThrow());

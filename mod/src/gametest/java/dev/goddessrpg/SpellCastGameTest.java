@@ -95,8 +95,10 @@ public class SpellCastGameTest {
         ServerPlayer low = mage(h, "elementalist", 17);
         expect(h, begin(low, THUNDER, Cast.CHANT) == CastResult.LOW_CIRCLE, "circle 3 cast a circle 4 spell");
         ServerPlayer p = mage(h, "elementalist", 18);
-        ManaAttachment.tryConsume(p, ManaAttachment.get(p) - 37);
-        expect(h, begin(p, THUNDER, Cast.CHANT) == CastResult.NO_MANA, "37 mana paid 38");
+        double price = dev.goddessrpg.rules.SpellRules.evaluate(RpgDataLoader.spellTuning(), RpgDataLoader.hiddenSpells(),
+                new SpellRecipe(THUNDER, Cast.CHANT)).mana();
+        ManaAttachment.tryConsume(p, ManaAttachment.get(p) - (price - 1));
+        expect(h, begin(p, THUNDER, Cast.CHANT) == CastResult.NO_MANA, "cast with one mana too few");
         expect(h, !SpellCasting.casting(p), "refused cast started");
         ManaAttachment.refill(p);
         expect(h, begin(p, THUNDER, Cast.CHANT) == CastResult.OK, "circle 4 refused");

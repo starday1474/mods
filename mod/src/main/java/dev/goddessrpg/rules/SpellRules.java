@@ -131,7 +131,7 @@ public final class SpellRules {
             var s = t.traits().get(trait);
             damage *= s.damage();
             accuracy = Math.max(accuracy, s.accuracy());
-            perHit += s.splash() + s.arcs() * s.arcDamage();
+            perHit += s.extra();
             costs.add(s.cost());
             if (trait == Trait.PIERCE) {
                 targets += form.pierceTargets();

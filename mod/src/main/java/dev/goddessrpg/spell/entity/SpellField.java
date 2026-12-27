@@ -2,8 +2,11 @@ package dev.goddessrpg.spell.entity;
 
 import dev.goddessrpg.data.RpgDataLoader;
 import dev.goddessrpg.rules.SpellRecipe.Element;
+import dev.goddessrpg.rules.SpellRecipe.Trait;
 import dev.goddessrpg.rules.SpellTuning.FieldTiming;
 import dev.goddessrpg.rules.SpellTuning.FormStats;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -12,6 +15,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.ClipContext;
@@ -20,7 +24,10 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
-/** An area on the ground: a short warning, then several pulses that share the spell's damage. */
+/**
+ * An area on the ground: a short warning, then several pulses that share the spell's damage. Homing follows foes, pierce
+ * ignores armour ({@link SpellHit#onIncomingDamage}), chain jumps at every pulse and explode opens it with one blast.
+ */
 public final class SpellField extends Entity implements SpellEntity {
     private static final EntityDataAccessor<Byte> ELEMENTS =
             SynchedEntityData.defineId(SpellField.class, EntityDataSerializers.BYTE);
@@ -31,6 +38,7 @@ public final class SpellField extends Entity implements SpellEntity {
 
     private static final double HEIGHT = 2.5;
     private static final double GROUND_SEARCH = 12;
+    private static final double STEP = 1.1;
 
     @Nullable
     private SpellHit hit;
@@ -47,7 +55,7 @@ public final class SpellField extends Entity implements SpellEntity {
         field.hit = hit;
         field.timing = RpgDataLoader.spellTuning().field();
         field.entityData.set(ELEMENTS, SpellEntity.elementBits(hit.recipe().shape()));
-        field.entityData.set(RADIUS, (float) form.radius());
+        field.entityData.set(RADIUS, (float) hit.radius());
         field.entityData.set(DELAY, field.timing.delayTicks());
         field.setPos(ground(hit, form.range()));
         return field;
@@ -109,8 +117,14 @@ public final class SpellField extends Entity implements SpellEntity {
             return;
         }
         int age = tickCount - timing.delayTicks();
+        if (age >= 0 && hit.has(Trait.HOMING)) {
+            follow();
+        }
         if (age >= 0 && age % timing.everyTicks() == 0) {
             pulse();
+            if (age == 0) {
+                hit.blast(this, position().add(0, 0.5, 0)); // now, while the foes are still in it
+            }
         }
         if (tickCount >= timing.totalTicks()) {
             discard();
@@ -120,12 +134,38 @@ public final class SpellField extends Entity implements SpellEntity {
     private void pulse() {
         double r = radius();
         var box = getBoundingBox().inflate(r, 0, r).setMinY(getY() - 1).setMaxY(getY() + HEIGHT);
+        double damage = hit.damage() / timing.pulses();
+        List<LivingEntity> struck = new ArrayList<>();
         for (Mob m : level().getEntitiesOfClass(Mob.class, box, hit::canHit)) {
             // reaching in with the edge of the body is enough
             double reach = r + m.getBbWidth() / 2;
             if (m.position().subtract(position()).horizontalDistanceSqr() <= reach * reach) {
-                hit.strike(this, m, hit.damage() / timing.pulses(), SpellHit.SPELL_FIELD);
+                struck.add(m);
+                hit.strike(this, m, damage, SpellHit.SPELL_FIELD);
             }
+        }
+        hit.chain(this, struck, damage);
+    }
+
+    /** Slides towards the nearest foe along the ground; a wall or a drop higher than a step stops it. */
+    private void follow() {
+        Vec3 eye = position().add(0, 1, 0);
+        LivingEntity prey = hit.enemiesIn(eye, hit.effects().homingRange()).stream()
+                .min(Comparator.comparingDouble(this::distanceToSqr)).orElse(null);
+        if (prey == null) {
+            return;
+        }
+        Vec3 way = prey.position().subtract(position()).multiply(1, 0, 1);
+        double step = Math.min(hit.effects().homingDrift(), way.length());
+        if (step < 0.01) {
+            return;
+        }
+        Vec3 to = position().add(way.normalize().scale(step));
+        var floor = level().clip(new ClipContext(to.add(0, STEP, 0), to.subtract(0, STEP, 0), ClipContext.Block.COLLIDER,
+                ClipContext.Fluid.ANY, this));
+        if (floor.getType() != HitResult.Type.MISS && !floor.isInside()) {
+            setPos(floor.getLocation());
+            hasImpulse = true; // tells the clients now, not at the next regular update
         }
     }
 

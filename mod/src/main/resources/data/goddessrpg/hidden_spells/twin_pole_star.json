@@ -1,1 +1,2 @@
-{"form": "bolt", "elements": ["fire", "ice"], "traits": ["pierce", "explode"]}
+{"form": "bolt", "elements": ["fire", "ice"], "traits": ["pierce", "explode"],
+ "boost": {"pierce_foes": 2, "blast_radius": 1}}

@@ -33,6 +33,7 @@ public record SpellTuning(
         CircleTuning circle,
         FieldTiming field,
         Status status,
+        TraitEffects traitEffects,
         double damagePerLevel,
         Casting casting) {
 
@@ -76,14 +77,15 @@ public record SpellTuning(
     }
 
     /**
-     * {@code accuracy}: raises the form's accuracy to this (0 = leaves it); {@code splash}: extra damage around each
-     * hit, as a share summed over the foes it is expected to reach; {@code arcs} x {@code arcDamage}: jumps from each hit.
+     * {@code accuracy}: raises the form's accuracy to this (0 = leaves it); {@code extra}: further damage
+     * per foe hit that blasts and jumps are expected to do, as a share (both judge balance only); {@code arcs}, {@code
+     * arcDamage}: how often a chain jumps on and the share of the damage each jump does.
      */
-    public record TraitStats(double damage, double accuracy, double splash, int arcs, double arcDamage, CostMult cost) {
+    public record TraitStats(double damage, double accuracy, double extra, int arcs, double arcDamage, CostMult cost) {
         static final Codec<TraitStats> CODEC = RecordCodecBuilder.create(i -> i.group(
                 Codec.DOUBLE.fieldOf("damage").forGetter(TraitStats::damage),
                 Codec.DOUBLE.optionalFieldOf("accuracy", 0.0).forGetter(TraitStats::accuracy),
-                Codec.DOUBLE.optionalFieldOf("splash", 0.0).forGetter(TraitStats::splash),
+                Codec.DOUBLE.optionalFieldOf("extra", 0.0).forGetter(TraitStats::extra),
                 Codec.INT.optionalFieldOf("arcs", 0).forGetter(TraitStats::arcs),
                 Codec.DOUBLE.optionalFieldOf("arc_damage", 0.0).forGetter(TraitStats::arcDamage),
                 MapCodec.assumeMapUnsafe(CostMult.CODEC).forGetter(TraitStats::cost)
@@ -181,6 +183,33 @@ public record SpellTuning(
     }
 
     /**
+     * What the traits do in the world ({@link TraitStats} only says what they cost and are worth).
+     *
+     * <p>{@code pierceFoes}: foes a flying spell goes on through; {@code armorIgnored}: share of armour a piercing area
+     * ignores; {@code homingRange}, {@code homingTurnDeg}: how far a flight notices foes and how much it turns per tick;
+     * {@code homingDrift}: blocks per tick an area follows; {@code blastDamage}: share of the spell's damage to everyone
+     * in the blast; {@code arcRange}: how far one jump of a chain reaches.
+     */
+    public record TraitEffects(int pierceFoes, double armorIgnored, double homingRange, double homingTurnDeg,
+                               double homingDrift, double blastDamage, double blastRadius, double arcRange) {
+        static final Codec<TraitEffects> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.intRange(0, 100).fieldOf("pierce_foes").forGetter(TraitEffects::pierceFoes),
+                Codec.doubleRange(0, 1).fieldOf("armor_ignored").forGetter(TraitEffects::armorIgnored),
+                Codec.doubleRange(0, 32).fieldOf("homing_range").forGetter(TraitEffects::homingRange),
+                Codec.doubleRange(0, 180).fieldOf("homing_turn_deg").forGetter(TraitEffects::homingTurnDeg),
+                Codec.doubleRange(0, 1).fieldOf("homing_drift").forGetter(TraitEffects::homingDrift),
+                Codec.doubleRange(0, 10).fieldOf("blast_damage").forGetter(TraitEffects::blastDamage),
+                Codec.doubleRange(0, 16).fieldOf("blast_radius").forGetter(TraitEffects::blastRadius),
+                Codec.doubleRange(0, 32).fieldOf("arc_range").forGetter(TraitEffects::arcRange)
+        ).apply(i, TraitEffects::new));
+
+        public TraitEffects boosted(HiddenSpells.Boost b) {
+            return new TraitEffects(pierceFoes + b.pierceFoes(), armorIgnored, homingRange, homingTurnDeg, homingDrift,
+                    blastDamage, blastRadius + b.blastRadius(), arcRange + b.arcRange());
+        }
+    }
+
+    /**
      * {@code interruptDamageShare}: a hit of this share of max health breaks the cast; {@code moveSpeed}: walking speed
      * while preparing; {@code minCharge}: share of the full charge needed to fire at all; {@code maxHoldSec}: how long a
      * full charge can be held before it fires by itself.
@@ -218,6 +247,7 @@ public record SpellTuning(
             CircleTuning.CODEC.fieldOf("circle").forGetter(SpellTuning::circle),
             FieldTiming.CODEC.fieldOf("field").forGetter(SpellTuning::field),
             Status.CODEC.fieldOf("status").forGetter(SpellTuning::status),
+            TraitEffects.CODEC.fieldOf("trait_effects").forGetter(SpellTuning::traitEffects),
             Codec.DOUBLE.fieldOf("damage_per_level").forGetter(SpellTuning::damagePerLevel),
             Casting.CODEC.fieldOf("casting").forGetter(SpellTuning::casting)
     ).apply(i, SpellTuning::new));

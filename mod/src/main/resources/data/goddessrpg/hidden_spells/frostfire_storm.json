@@ -1,1 +1,2 @@
-{"form": "field", "elements": ["fire", "ice"], "traits": ["explode", "chain"]}
+{"form": "field", "elements": ["fire", "ice"], "traits": ["explode", "chain"],
+ "boost": {"radius": 1, "blast_radius": 1}}
