@@ -8,21 +8,24 @@ import org.junit.jupiter.api.Test;
 class TomePagingTest {
     @Test
     void staysInsideTheBook() {
-        assertEquals(4, TomePaging.PAGE_COUNT);
-        assertEquals(0, TomePaging.prev(0));
-        assertEquals(3, TomePaging.next(3));
-        assertEquals(1, TomePaging.next(0));
-        assertEquals(2, TomePaging.prev(3));
-        assertEquals(0, TomePaging.clamp(-5));
-        assertEquals(3, TomePaging.clamp(9));
+        for (int count : new int[] {4, 5}) {
+            int last = count - 1;
+            assertEquals(0, TomePaging.prev(0, count));
+            assertEquals(last, TomePaging.next(last, count));
+            assertEquals(1, TomePaging.next(0, count));
+            assertEquals(last - 1, TomePaging.prev(last, count));
+            assertEquals(0, TomePaging.clamp(-5, count));
+            assertEquals(last, TomePaging.clamp(9, count));
+        }
     }
 
     @Test
     void scrollTurnsPages() {
-        assertEquals(1, TomePaging.scroll(0, -1.0)); // wheel down = forward
-        assertEquals(0, TomePaging.scroll(1, 1.0));
-        assertEquals(3, TomePaging.scroll(3, -1.0));
-        assertEquals(2, TomePaging.scroll(2, 0.0));
+        assertEquals(1, TomePaging.scroll(0, -1.0, 4)); // wheel down = forward
+        assertEquals(0, TomePaging.scroll(1, 1.0, 4));
+        assertEquals(3, TomePaging.scroll(3, -1.0, 4));
+        assertEquals(4, TomePaging.scroll(3, -1.0, 5));
+        assertEquals(2, TomePaging.scroll(2, 0.0, 4));
     }
 
     @Test

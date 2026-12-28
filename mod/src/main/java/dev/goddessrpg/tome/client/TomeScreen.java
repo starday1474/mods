@@ -2,12 +2,16 @@ package dev.goddessrpg.tome.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.goddessrpg.GoddessRpg;
+import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.skill.client.SkillKeys;
 import dev.goddessrpg.tome.client.pages.ChoicePage;
 import dev.goddessrpg.tome.client.pages.KnowledgePage;
 import dev.goddessrpg.tome.client.pages.MindMapPage;
+import dev.goddessrpg.tome.client.pages.SpellsPage;
 import dev.goddessrpg.tome.client.pages.StatsPage;
+import java.util.ArrayList;
 import java.util.List;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
@@ -18,7 +22,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 
 /**
- * The adventurer's tome: an open book of four spreads (stats, skill mind map, knowledge, my choice). Pages turn with
+ * The adventurer's tome: an open book of spreads (stats, skill mind map, knowledge, my choice, and spells for those who make them). Pages turn with
  * the arrow buttons, the left/right keys and the mouse wheel; the last page viewed is remembered while the game runs.
  */
 public class TomeScreen extends Screen {
@@ -40,13 +44,22 @@ public class TomeScreen extends Screen {
 
     private static int lastPage = 0;
 
-    private final List<TomePage> pages = List.of(new StatsPage(), new MindMapPage(), new KnowledgePage(), new ChoicePage());
-    private int page = TomePaging.clamp(lastPage);
+    private final List<TomePage> pages = pages();
+    private int page = TomePaging.clamp(lastPage, pages.size());
     private PageButton back;
     private PageButton forward;
 
     public TomeScreen() {
         super(Component.translatable("goddessrpg.stats.title"));
+    }
+
+    private static List<TomePage> pages() {
+        List<TomePage> out = new ArrayList<>(List.of(new StatsPage(), new MindMapPage(), new KnowledgePage(), new ChoicePage()));
+        var player = Minecraft.getInstance().player;
+        if (player != null && SpellsPage.shownTo(RpgAttachments.get(player))) {
+            out.add(new SpellsPage());
+        }
+        return List.copyOf(out);
     }
 
     public int left() {
@@ -65,8 +78,8 @@ public class TomeScreen extends Screen {
     protected void init() {
         int l = left();
         int t = top();
-        back = addRenderableWidget(new PageButton(l + 20, t + 159, false, b -> turn(TomePaging.prev(page)), true));
-        forward = addRenderableWidget(new PageButton(l + TEX_W - 20 - 23, t + 159, true, b -> turn(TomePaging.next(page)), true));
+        back = addRenderableWidget(new PageButton(l + 20, t + 159, false, b -> turn(TomePaging.prev(page, pages.size())), true));
+        forward = addRenderableWidget(new PageButton(l + TEX_W - 20 - 23, t + 159, true, b -> turn(TomePaging.next(page, pages.size())), true));
         updateButtons();
     }
 
@@ -82,7 +95,7 @@ public class TomeScreen extends Screen {
     private void updateButtons() {
         if (back != null) {
             back.visible = page > 0;
-            forward.visible = page < TomePaging.PAGE_COUNT - 1;
+            forward.visible = page < pages.size() - 1;
         }
     }
 
@@ -102,7 +115,7 @@ public class TomeScreen extends Screen {
         super.render(g, mouseX, mouseY, partialTick);
         int l = left();
         int t = top();
-        Component num = Component.translatable("goddessrpg.tome.page_number", page + 1, TomePaging.PAGE_COUNT);
+        Component num = Component.translatable("goddessrpg.tome.page_number", page + 1, pages.size());
         g.drawString(font, num, l + RIGHT_X + (SIDE_W - font.width(num)) / 2, t + 162, INK_DIM, false);
         if (minecraft != null && minecraft.player != null) {
             pages.get(page).render(this, g, l, t, mouseX, mouseY);
@@ -119,18 +132,18 @@ public class TomeScreen extends Screen {
 
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {
-        turn(TomePaging.scroll(page, scrollY));
+        turn(TomePaging.scroll(page, scrollY, pages.size()));
         return true;
     }
 
     @Override
     public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
         if (keyCode == InputConstants.KEY_LEFT) {
-            turn(TomePaging.prev(page));
+            turn(TomePaging.prev(page, pages.size()));
             return true;
         }
         if (keyCode == InputConstants.KEY_RIGHT) {
-            turn(TomePaging.next(page));
+            turn(TomePaging.next(page, pages.size()));
             return true;
         }
         if (SkillKeys.TOME.matches(keyCode, scanCode)) {

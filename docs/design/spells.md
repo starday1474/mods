@@ -1,9 +1,9 @@
 # 나만의 마법 만들기: 계산 규칙
 
-4단계(성질과 히든 마법의 효과)까지 만들었다. 지금은 운영자 명령어로만 시전할 수 있다. 상위 기획은 [설계서 5.7.1](../superpowers/specs/2026-11-16-rpg-mod-and-modpack-design.md).
+5단계(저장, 장착, 발견)까지 만들었다. 원소술사를 고를 수 없어서(7단계) 일반 플레이어는 아직 쓸 수 없다. 상위 기획은 [설계서 5.7.1](../superpowers/specs/2026-11-16-rpg-mod-and-modpack-design.md).
 
 ## 단계
-1. **계산 규칙** (완료) 2. **시전** (완료) 3. **형태와 속성** (완료) 4. **성질** (완료) 5. 저장과 장착 6. 연출 7. 원소술사 열기 8. 화면 연결
+1. **계산 규칙** (완료) 2. **시전** (완료) 3. **형태와 속성** (완료) 4. **성질** (완료) 5. **저장과 장착** (완료) 6. 연출 7. 원소술사 열기 8. 화면 연결
 
 ## 조합
 | 고르는 것 | 값 | 개수 |
@@ -88,6 +88,29 @@
 - 장판의 관통은 갑옷 없는 적에게는 이득이 없다.
 - 수치는 `spells.json`의 `trait_effects`와 `traits.chain`(`arcs`, `arc_damage`)에 있다.
 
+## 저장과 장착
+- 마법은 12개까지 저장한다. 같은 조합과 시전 방식을 다시 저장하면 이름만 바뀐다. 이름은 16자까지이고, 비우면 `얼음 관통 창`처럼 조각 이름을 쓴다.
+- 원소술사이고 서클이 되어야 저장하고 장착할 수 있다. 서클이 다시 모자라면 시전만 막힌다.
+- 스킬 칸(Z X C V)에 스킬처럼 넣는다. 차지는 키를 누르는 동안 모으고 떼면 나간다.
+- 시전 방식만 다른 같은 조합은 두 칸에 넣을 수 있지만 쿨타임은 함께 돈다.
+- 저장한 마법을 지우면 칸도 비워진다. 재각성해도 저장한 마법과 발견 기록은 남고 칸만 비워진다.
+- 모험가의 서 5쪽(원소술사만 보임)에서 클릭으로 장착하고 Shift+우클릭으로 지운다.
+
+### 화면 담당에게
+새로 만드는 화면은 아직 없다(명령어 `spell make`로 대신). 필요한 것은 모두 있다.
+| 할 일 | 부를 것 |
+|---|---|
+| 조합 하나 만들기 | `new SpellRecipe(new Shape(form, elements, traits), cast)`, 저장용 이름은 `recipe.key()` |
+| 수치 미리 보기 | `ClientSpells.stats(data, recipe)`. 비어 있으면 아직 못 찾은 히든이니 `???`로 보여 준다 |
+| 내 서클, 필요한 서클 | `ClientSpells.circle(data)`, `SpellRules.requiredCircle(ClientSpells.tuning(), shape)` |
+| 저장, 이름 바꾸기 | 서버로 `SpellPayloads.MakePayload(key, name)` |
+| 지우기 | 서버로 `SpellPayloads.DeletePayload(key)` |
+| 칸에 넣기 | 서버로 `SkillPayloads.SlotSetPayload(slot, Optional.of(key))` |
+| 저장한 마법, 발견 목록 | `RpgAttachments.get(player).spells()`의 `saved()`, `discovered()` |
+| 이름과 색 | `SpellNames.of`, `parts`, `hidden`, `hint`, `color` |
+
+서버가 모든 규칙을 다시 검사하고, 거절하면 이유를 화면에 띄운다.
+
 ### 그림 담당에게
 지금은 입자로만 그린다. `spell_projectile`과 `spell_field` 엔티티가 클라이언트에 `form()`, `elements()`, `radius()`, `active()`(장판 예고가 끝났는지)를 알려 준다. 모델을 붙이려면 `spell/client/SpellRenderers`의 `NoopRenderer`를 바꾼다. 시전자의 눈 4칸 안에는 입자를 그리지 않는다(조준을 가림).
 
@@ -98,12 +121,16 @@
 /goddessrpg spell cast chant spear lightning pierce chain
 /goddessrpg spell cast charge orb fire homing explode
 /goddessrpg spell release
+/goddessrpg spell make chant spear ice pierce
+/goddessrpg spell slot 1 chant spear ice pierce
+/goddessrpg spell delete chant spear ice pierce
+/goddessrpg spell list
 ```
-`release`는 차지를 놓는 명령이다.
+`release`는 차지를 놓는 명령이다. `make`와 `slot`은 시험 시전과 달리 직업과 서클을 따진다.
 
 ### 다음 단계에서 쓸 곳
-- 마법이 나가면 서버에서 `SpellReleasedEvent`(조합, 수치, 피해)가 난다. 5단계의 발견이 여기에 붙는다.
-- 시작은 `SpellCasting.begin(player, recipe, false)`, 차지 놓기는 `SpellCasting.letGo(player)`. 5단계에서 스킬 칸 키에 연결한다.
+- 마법이 나가면 서버에서 `SpellReleasedEvent`(조합, 수치, 피해)가 난다. 히든 발견(`SpellService`)이 여기에 붙어 있고, 6단계의 연출도 여기에 붙인다.
+- 시작은 `SpellCasting.begin(player, recipe, false)`, 차지 놓기는 `SpellCasting.letGo(player)`. 스킬 칸 키가 이미 이것을 부른다.
 - 준비 막대는 `CastStatePayload(ticks, charge)`로 그린다(`spell/client/CastBar`). 화면 담당이 바꿔도 된다.
 
 ## 히든 마법
@@ -122,5 +149,10 @@
  "boost": {"pierce_foes": 5, "arc_range": 4}}
 ```
 
-## 히든 규칙 (5·6단계에서 구현)
-발견 전에는 `???`와 힌트만 보인다. 서클을 갖추고 처음 시전하면 발견되어 모험가의 서에 기록되고 친구들에게 알린다. 스킬 4칸 중 1칸에만 넣을 수 있다.
+## 히든 규칙
+- 서클을 갖추고 처음 시전하면 발견된다. 저장하거나 장착하는 것만으로는 발견되지 않는다. 서클이 모자란 운영자의 시험 시전도 발견으로 치지 않는다.
+- 발견 전에는 모험가의 서에 `???`, 필요한 서클, 힌트만 나온다. 저장한 마법의 수치도 `???`다.
+- 발견하면 서버의 모두에게 채팅으로 알리고, 이름과 조합이 기록된다.
+- 스킬 4칸 중 1칸에만 넣을 수 있다. 다른 칸에 또 넣으면 먼저 있던 것이 빠지고 알려 준다. 아직 발견하지 않은 히든도 똑같다.
+- 이름과 힌트는 언어 파일의 `goddessrpg.hidden_spell.<id>`와 `.hint`. 데이터팩으로 히든을 더하면 이 두 줄도 필요하다.
+- 발견 순간의 빛과 소리는 6단계에서 만든다.

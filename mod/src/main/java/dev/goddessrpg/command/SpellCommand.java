@@ -1,5 +1,6 @@
 package dev.goddessrpg.command;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.ArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -9,21 +10,32 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.JsonOps;
 import dev.goddessrpg.data.RpgDataLoader;
+import dev.goddessrpg.player.RpgAttachments;
+import dev.goddessrpg.player.RpgPlayerData;
+import dev.goddessrpg.rules.SpellBook;
 import dev.goddessrpg.rules.SpellRecipe;
 import dev.goddessrpg.rules.SpellRules;
+import dev.goddessrpg.skill.SkillService;
 import dev.goddessrpg.skill.SkillService.CastResult;
 import dev.goddessrpg.spell.SpellCasting;
+import dev.goddessrpg.spell.SpellNames;
+import dev.goddessrpg.spell.SpellPayloads;
+import dev.goddessrpg.spell.SpellService;
+import dev.goddessrpg.spell.SpellService.MakeResult;
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Stream;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.SharedSuggestionProvider;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 
 /**
  * Trying spells out before they can be made in the game:
- * {@code /goddessrpg spell info|cast <cast> <form> <elements and traits, separated by spaces>} and {@code spell release}.
+ * {@code /goddessrpg spell info|cast <cast> <form> <elements and traits, separated by spaces>} and {@code spell release};
+ * and handling made spells: {@code spell make|delete <recipe>}, {@code spell slot <1-4> <recipe>}, {@code spell list}.
  */
 final class SpellCommand {
     private SpellCommand() {}
@@ -32,6 +44,11 @@ final class SpellCommand {
         return Commands.literal("spell")
                 .then(recipe("info", SpellCommand::info))
                 .then(recipe("cast", SpellCommand::cast))
+                .then(recipe("make", SpellCommand::make))
+                .then(recipe("delete", SpellCommand::delete))
+                .then(Commands.literal("slot").then(recipe(
+                        Commands.argument("slot", IntegerArgumentType.integer(1, RpgPlayerData.SLOT_COUNT)), SpellCommand::slot)))
+                .then(Commands.literal("list").executes(SpellCommand::list))
                 .then(Commands.literal("release").executes(c -> {
                     if (!SpellCasting.letGo(c.getSource().getPlayerOrException())) {
                         throw error(Component.translatable("goddessrpg.command.spell.not_casting"));
@@ -41,7 +58,12 @@ final class SpellCommand {
     }
 
     private static ArgumentBuilder<CommandSourceStack, ?> recipe(String name, com.mojang.brigadier.Command<CommandSourceStack> run) {
-        return Commands.literal(name)
+        return recipe(Commands.literal(name), run);
+    }
+
+    private static ArgumentBuilder<CommandSourceStack, ?> recipe(ArgumentBuilder<CommandSourceStack, ?> before,
+                                                                  com.mojang.brigadier.Command<CommandSourceStack> run) {
+        return before
                 .then(Commands.argument("cast", StringArgumentType.word())
                         .suggests((c, b) -> SharedSuggestionProvider.suggest(ids(SpellRecipe.Cast.values()), b))
                         .then(Commands.argument("form", StringArgumentType.word())
@@ -93,6 +115,42 @@ final class SpellCommand {
             throw error(Component.translatable("goddessrpg.cast." + result.name().toLowerCase(Locale.ROOT)));
         }
         return 1;
+    }
+
+    /** Unlike a trial cast, this follows the rules: only what the player could make by themselves. */
+    private static int make(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException();
+        SpellRecipe r = parse(c);
+        MakeResult result = SpellService.make(p, r, "");
+        if (result != MakeResult.OK) {
+            throw error(SpellPayloads.message(p, r, result));
+        }
+        c.getSource().sendSuccess(() -> SpellPayloads.message(p, r, result), false);
+        return 1;
+    }
+
+    private static int delete(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        if (!SpellService.delete(c.getSource().getPlayerOrException(), parse(c).key())) {
+            throw error(Component.translatable("goddessrpg.command.spell.not_made"));
+        }
+        return 1;
+    }
+
+    private static int slot(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        if (!SkillService.setSlot(c.getSource().getPlayerOrException(), IntegerArgumentType.getInteger(c, "slot") - 1,
+                Optional.of(parse(c).key()))) {
+            throw error(Component.translatable("goddessrpg.command.spell.not_made"));
+        }
+        return 1;
+    }
+
+    private static int list(CommandContext<CommandSourceStack> c) throws CommandSyntaxException {
+        var d = RpgAttachments.get(c.getSource().getPlayerOrException());
+        c.getSource().sendSuccess(() -> Component.translatable("goddessrpg.command.spell.list", d.spells().saved().size(),
+                SpellBook.MAX_SAVED, d.spells().discovered().size(), RpgDataLoader.hiddenSpells().byShape().size()), false);
+        d.spells().saved().forEach(s -> c.getSource().sendSuccess(() -> Component.literal(" - " + s.recipe().key() + " ")
+                .append(SpellNames.of(d.spells(), RpgDataLoader.hiddenSpells(), s.recipe())), false));
+        return d.spells().saved().size();
     }
 
     private static CommandSyntaxException error(Component message) {

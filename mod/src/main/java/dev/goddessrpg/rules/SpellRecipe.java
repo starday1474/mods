@@ -2,10 +2,12 @@ package dev.goddessrpg.rules;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
+import com.mojang.serialization.JavaOps;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 
 /** A player-made spell: what it looks like ({@link Shape}) and how it is cast. */
 public record SpellRecipe(Shape shape, Cast cast) {
@@ -31,6 +33,39 @@ public record SpellRecipe(Shape shape, Cast cast) {
         }, SpellRecipe::id);
     }
 
+    private static final String KEY = "spell/";
+
+    /** Whether a skill slot's content is a player-made spell rather than a skill id. */
+    public static boolean isKey(String slot) {
+        return slot.startsWith(KEY);
+    }
+
+    /** The recipe as one word, such as {@code spell/chant/spear/ice/pierce+chain}; saved and put into skill slots. */
+    public String key() {
+        return KEY + id(cast) + "/" + shape.key().substring(KEY.length());
+    }
+
+    /** The recipe behind a {@link #key()}; empty for anything that is not exactly one. */
+    public static Optional<SpellRecipe> parse(String key) {
+        String[] p = key.split("/", -1);
+        if (p.length != 5) {
+            return Optional.empty();
+        }
+        var cast = codec(Cast.class).parse(JavaOps.INSTANCE, p[1]);
+        var form = codec(Form.class).parse(JavaOps.INSTANCE, p[2]);
+        var elements = codec(Element.class).listOf().parse(JavaOps.INSTANCE, split(p[3]));
+        var traits = codec(Trait.class).listOf().parse(JavaOps.INSTANCE, split(p[4]));
+        if (cast.isError() || form.isError() || elements.isError() || traits.isError()) {
+            return Optional.empty();
+        }
+        return new Shape(form.getOrThrow(), elements.getOrThrow(), traits.getOrThrow()).validate().result()
+                .map(s -> new SpellRecipe(s, cast.getOrThrow())).filter(r -> r.key().equals(key));
+    }
+
+    private static List<String> split(String parts) {
+        return parts.isEmpty() ? List.of() : List.of(parts.split("\\+", -1));
+    }
+
     public static String id(Enum<?> e) {
         return e.name().toLowerCase(Locale.ROOT);
     }
@@ -47,7 +82,7 @@ public record SpellRecipe(Shape shape, Cast cast) {
 
         /** Same for every way of casting it; the cooldown is kept under this name. */
         public String key() {
-            return "spell/" + id(form) + "/" + join(elements) + "/" + join(traits);
+            return KEY + id(form) + "/" + join(elements) + "/" + join(traits);
         }
 
         private static String join(List<? extends Enum<?>> parts) {

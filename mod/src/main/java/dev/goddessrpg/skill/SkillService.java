@@ -7,6 +7,9 @@ import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.player.RpgPlayerData;
 import dev.goddessrpg.rules.SkillDef;
 import dev.goddessrpg.rules.SkillRules;
+import dev.goddessrpg.rules.SpellRecipe;
+import dev.goddessrpg.spell.SpellCasting;
+import dev.goddessrpg.spell.SpellService;
 import java.util.Optional;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -96,8 +99,9 @@ public final class SkillService {
      * class/subtype, be learned and be active, and the index must be 0..3. Shows a short message when refused.
      */
     public static boolean onSlotSetRequest(ServerPlayer player, SkillPayloads.SlotSetPayload p) {
-        boolean ok = p.skillId().map(id -> SkillRegistry.get(id)
-                        .filter(def -> SkillRules.canLearn(def, RpgAttachments.get(player))).isPresent())
+        boolean ok = p.skillId().map(id -> SpellRecipe.isKey(id)
+                        ? SpellRecipe.parse(id).filter(r -> SpellService.mayUse(player, r) == SpellService.MakeResult.OK).isPresent()
+                        : SkillRegistry.get(id).filter(def -> SkillRules.canLearn(def, RpgAttachments.get(player))).isPresent())
                 .orElse(true)
                 && setSlot(player, p.slot(), p.skillId());
         if (!ok && player.connection != null) {
@@ -108,7 +112,7 @@ public final class SkillService {
 
     public static boolean setSlot(ServerPlayer player, int index, Optional<String> id) {
         try {
-            RpgAttachments.set(player, RpgAttachments.get(player).withSlot(index, id));
+            RpgAttachments.set(player, SpellService.keepOneHidden(player, RpgAttachments.get(player).withSlot(index, id), index));
             return true;
         } catch (IllegalArgumentException e) {
             return false;
@@ -133,7 +137,7 @@ public final class SkillService {
     }
 
     /**
-     * Casts the skill in slot {@code slot} (0..3). The slot content is never trusted: it may hold a stale id (data
+     * Casts the skill or made spell in slot {@code slot} (0..3). The slot content is never trusted: it may hold a stale id (data
      * changed), a skill of another class, or one the player never learned. Checks run in the order of the results below;
      * nothing is spent or started unless the result is OK.
      */
@@ -143,6 +147,11 @@ public final class SkillService {
             return CastResult.EMPTY_SLOT;
         }
         String id = data.slots().get(slot).get();
+        if (SpellRecipe.isKey(id)) {
+            // anything else that could be wrong is checked where the cast begins
+            return data.spells().find(id).map(s -> SpellCasting.begin(player, s.recipe(), false))
+                    .orElse(CastResult.NOT_LEARNED);
+        }
         Optional<SkillDef> found = SkillRegistry.get(id);
         if (found.isEmpty()) {
             return CastResult.NOT_LEARNED;
@@ -161,7 +170,7 @@ public final class SkillService {
             return CastResult.COOLDOWN;
         }
         if (!player.isAlive() || player.isSpectator() || SkillAnimations.busy(player)
-                || dev.goddessrpg.spell.SpellCasting.casting(player)) {
+                || SpellCasting.casting(player)) {
             return CastResult.BUSY;
         }
         if (!SkillAnimations.hasStamina(player, def.staminaCost())) {

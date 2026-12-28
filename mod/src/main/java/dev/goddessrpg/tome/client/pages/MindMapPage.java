@@ -4,11 +4,14 @@ import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.player.RpgPlayerData;
 import dev.goddessrpg.rules.SkillDef;
 import dev.goddessrpg.skill.SkillPayloads.SlotSetPayload;
+import dev.goddessrpg.spell.SpellNames;
+import dev.goddessrpg.spell.client.ClientSpells;
 import dev.goddessrpg.tome.client.ClientTomeData;
 import dev.goddessrpg.tome.client.MindMapLayout;
 import dev.goddessrpg.tome.client.MindMapLayout.Kind;
 import dev.goddessrpg.tome.client.MindMapLayout.Node;
 import dev.goddessrpg.tome.client.MindMapLayout.State;
+import dev.goddessrpg.tome.client.SlotPicker;
 import dev.goddessrpg.tome.client.TomePage;
 import dev.goddessrpg.tome.client.TomeScreen;
 import java.util.ArrayList;
@@ -40,18 +43,12 @@ public class MindMapPage implements TomePage {
     static final int SLOT_W = 48;
     static final int SLOT_H = 16;
     static final int[] SLOT_X = {20, 76, 132, 188};
-    private static final int PICK = 14;
-    private static final int PICK_GAP = 3;
-    private static final int POPUP_W = 4 * PICK + 3 * PICK_GAP + 8;
-    private static final int POPUP_H = PICK + 18;
 
-    private String popupSkill;
-    private int popupX;
-    private int popupY;
+    private final SlotPicker picker = new SlotPicker();
 
     @Override
     public void reset() {
-        popupSkill = null;
+        picker.close();
     }
 
     private static List<Node> nodes(RpgPlayerData d) {
@@ -97,8 +94,8 @@ public class MindMapPage implements TomePage {
         }
         drawSlots(s, g, d, l, t);
 
-        if (popupSkill != null) {
-            drawPopup(s, g, mx, my);
+        if (picker.isOpen()) {
+            picker.render(s, g, mx, my);
             return;
         }
         Optional<Node> hover = MindMapLayout.hit(nodes, mx - ox, my - oy);
@@ -111,7 +108,7 @@ public class MindMapPage implements TomePage {
                 List<Component> tip = new ArrayList<>();
                 tip.add(Component.translatable("goddessrpg.tome.slot_n", i + 1));
                 d.slots().get(i).ifPresentOrElse(id -> {
-                    tip.add(skillName(id).copy().withStyle(ChatFormatting.YELLOW));
+                    tip.add(SpellNames.slot(d, ClientSpells.hidden(), id).copy().withStyle(ChatFormatting.YELLOW));
                     tip.add(Component.translatable("goddessrpg.tome.slot_clear").withStyle(ChatFormatting.GRAY));
                 }, () -> tip.add(Component.translatable("goddessrpg.skill.empty").withStyle(ChatFormatting.GRAY)));
                 g.renderComponentTooltip(s.font(), tip, mx, my);
@@ -268,38 +265,10 @@ public class MindMapPage implements TomePage {
             g.fill(x, y, x + SLOT_W, y + SLOT_H, id.isPresent() ? 0x40305080 : 0x20000000);
             g.renderOutline(x, y, SLOT_W, SLOT_H, 0xFF8A6A30);
             g.drawString(s.font(), Integer.toString(i + 1), x + 3, y + 4, TomeScreen.INK_HEAD, false);
-            String name = id.map(v -> I18n.get("goddessrpg.skill." + v)).orElse("-");
+            String name = id.map(v -> SpellNames.slot(d, ClientSpells.hidden(), v).getString()).orElse("-");
             name = s.font().plainSubstrByWidth(name, SLOT_W - 14);
             g.drawString(s.font(), name, x + 11, y + 4, id.isPresent() ? TomeScreen.INK : TomeScreen.INK_DIM, false);
         }
-    }
-
-    private void drawPopup(TomeScreen s, GuiGraphics g, int mx, int my) {
-        g.pose().pushPose();
-        g.pose().translate(0, 0, 300);
-        g.fill(popupX, popupY, popupX + POPUP_W, popupY + POPUP_H, 0xF0281C10);
-        g.renderOutline(popupX, popupY, POPUP_W, POPUP_H, 0xFFE3C15A);
-        Component title = Component.translatable("goddessrpg.tome.pick_slot");
-        String tt = s.font().plainSubstrByWidth(title.getString(), POPUP_W - 6);
-        g.drawString(s.font(), tt, popupX + 4, popupY + 3, 0xFFE3C15A, false);
-        for (int i = 0; i < 4; i++) {
-            int bx = pickX(i);
-            int by = pickY();
-            boolean hover = TomeScreen.inside(mx, my, bx, by, PICK, PICK);
-            g.fill(bx, by, bx + PICK, by + PICK, hover ? 0xFF6A5A30 : 0xFF3A2E1E);
-            g.renderOutline(bx, by, PICK, PICK, 0xFFB08A3A);
-            String num = Integer.toString(i + 1);
-            g.drawString(s.font(), num, bx + (PICK - s.font().width(num)) / 2 + 1, by + 3, 0xFFFFFFFF, false);
-        }
-        g.pose().popPose();
-    }
-
-    private int pickX(int i) {
-        return popupX + 4 + i * (PICK + PICK_GAP);
-    }
-
-    private int pickY() {
-        return popupY + 14;
     }
 
     @Override
@@ -308,14 +277,8 @@ public class MindMapPage implements TomePage {
         if (mc.player == null) {
             return false;
         }
-        if (popupSkill != null) {
-            for (int i = 0; i < 4; i++) {
-                if (TomeScreen.inside(mx, my, pickX(i), pickY(), PICK, PICK)) {
-                    PacketDistributor.sendToServer(new SlotSetPayload(i, Optional.of(popupSkill)));
-                    break;
-                }
-            }
-            popupSkill = null;
+        if (picker.isOpen()) {
+            picker.click(mx, my);
             return true;
         }
         RpgPlayerData d = RpgAttachments.get(mc.player);
@@ -334,9 +297,7 @@ public class MindMapPage implements TomePage {
         Optional<Node> hit = MindMapLayout.hit(nodes(d), (int) mx - ox, (int) my - oy);
         if (hit.isPresent() && hit.get().kind() == Kind.ACTIVE && hit.get().state() == State.LEARNED) {
             Node n = hit.get();
-            popupSkill = n.id();
-            popupX = Math.max(2, Math.min(s.width - POPUP_W - 2, ox + n.x() + MindMapLayout.NODE_SIZE / 2 + 2));
-            popupY = Math.max(2, Math.min(s.height - POPUP_H - 2, oy + n.y() - POPUP_H / 2));
+            picker.open(s, n.id(), ox + n.x() + MindMapLayout.NODE_SIZE / 2 + 2, oy + n.y());
             return true;
         }
         return false;

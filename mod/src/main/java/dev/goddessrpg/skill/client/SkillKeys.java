@@ -2,7 +2,10 @@ package dev.goddessrpg.skill.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.goddessrpg.GoddessRpg;
+import dev.goddessrpg.player.RpgAttachments;
+import dev.goddessrpg.rules.SpellRecipe;
 import dev.goddessrpg.skill.SkillPayloads;
+import dev.goddessrpg.spell.SpellPayloads;
 import dev.goddessrpg.tome.client.ClientTomeData;
 import dev.goddessrpg.tome.client.TomeClient;
 import java.util.List;
@@ -54,6 +57,14 @@ public final class SkillKeys {
     public static final class GameEvents {
         private GameEvents() {}
 
+        /** The slot whose key is held for a charged spell, -1 for none. */
+        private static int charging = -1;
+
+        private static boolean isCharge(net.minecraft.world.entity.player.Player player, int slot) {
+            return RpgAttachments.get(player).slots().get(slot).flatMap(SpellRecipe::parse)
+                    .filter(r -> r.cast() == SpellRecipe.Cast.CHARGE).isPresent();
+        }
+
         @SubscribeEvent
         public static void onClientTick(ClientTickEvent.Post e) {
             Minecraft mc = Minecraft.getInstance();
@@ -62,7 +73,17 @@ public final class SkillKeys {
                 while (SLOTS.get(i).consumeClick()) {
                     if (usable) {
                         PacketDistributor.sendToServer(new SkillPayloads.CastRequestPayload(i));
+                        if (isCharge(mc.player, i)) {
+                            charging = i;
+                        }
                     }
+                }
+            }
+            // after the presses, so that a tap within one tick is still a press and then a release
+            if (charging >= 0 && !SLOTS.get(charging).isDown()) {
+                charging = -1;
+                if (mc.getConnection() != null) {
+                    PacketDistributor.sendToServer(new SpellPayloads.LetGoPayload());
                 }
             }
             while (TOME.consumeClick()) {
@@ -74,7 +95,9 @@ public final class SkillKeys {
 
         @SubscribeEvent
         public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
+            charging = -1;
             ClientSkillState.reset();
+            dev.goddessrpg.spell.client.ClientSpells.reset();
             dev.goddessrpg.spell.client.CastBar.reset();
             ClientTomeData.reset();
         }

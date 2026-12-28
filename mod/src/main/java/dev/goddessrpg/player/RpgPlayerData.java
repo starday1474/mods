@@ -7,6 +7,8 @@ import dev.goddessrpg.rules.Field;
 import dev.goddessrpg.rules.GrowthTuning;
 import dev.goddessrpg.rules.LevelProgress;
 import dev.goddessrpg.rules.RpgClass;
+import dev.goddessrpg.rules.SpellBook;
+import dev.goddessrpg.rules.SpellRecipe;
 import dev.goddessrpg.rules.StarResult;
 import java.util.EnumMap;
 import java.util.HashSet;
@@ -33,14 +35,15 @@ public record RpgPlayerData(
         Set<String> learnedSkills,
         List<Optional<String>> slots,
         Set<String> seenSkillBooks,
-        Optional<CreationChoice> creation) {
+        Optional<CreationChoice> creation,
+        SpellBook spells) {
 
     public static final int SLOT_COUNT = 4;
     private static final List<Optional<String>> NO_SLOTS = List.of(Optional.empty(), Optional.empty(),
             Optional.empty(), Optional.empty());
 
     public static final RpgPlayerData EMPTY = new RpgPlayerData(
-            false, Optional.empty(), Optional.empty(), Map.of(), Map.of(), Map.of(), Map.of(), Set.of(), 0.0, List.of(), Set.of(), NO_SLOTS, Set.of(), Optional.empty());
+            false, Optional.empty(), Optional.empty(), Map.of(), Map.of(), Map.of(), Map.of(), Set.of(), 0.0, List.of(), Set.of(), NO_SLOTS, Set.of(), Optional.empty(), SpellBook.EMPTY);
 
     private static final Codec<Map<Field, Integer>> FIELD_INTS = Codec.unboundedMap(Field.CODEC, Codec.INT);
     private static final Codec<Map<Field, Double>> FIELD_DOUBLES = Codec.unboundedMap(Field.CODEC, Codec.DOUBLE);
@@ -69,7 +72,8 @@ public record RpgPlayerData(
             Codec.STRING.listOf().optionalFieldOf("seen_skill_books", List.of()).xmap(Set::copyOf, l -> l.stream().sorted().toList())
                     .forGetter(RpgPlayerData::seenSkillBooks),
             // the character creation pick; absent for characters made before 0.3 (goddess inquiry)
-            CreationChoice.CODEC.optionalFieldOf("creation").forGetter(RpgPlayerData::creation)
+            CreationChoice.CODEC.optionalFieldOf("creation").forGetter(RpgPlayerData::creation),
+            SpellBook.CODEC.optionalFieldOf("spells", SpellBook.EMPTY).forGetter(RpgPlayerData::spells)
     ).apply(i, RpgPlayerData::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RpgPlayerData> STREAM_CODEC =
@@ -91,13 +95,13 @@ public record RpgPlayerData(
         seenSkillBooks = Set.copyOf(seenSkillBooks);
     }
 
-    /** Without the creation choice (kept for callers written before that field existed). */
+    /** Without the creation choice and spells (kept for callers written before that field existed). */
     public RpgPlayerData(boolean inquiryDone, Optional<RpgClass> rpgClass, Optional<String> subtype,
                          Map<Field, Integer> talent, Map<Field, Integer> aptitude, Map<Field, Integer> level,
                          Map<Field, Double> xp, Set<String> tomesRead, double knowledge, List<Integer> inquiryAnswers,
                          Set<String> learnedSkills, List<Optional<String>> slots, Set<String> seenSkillBooks) {
         this(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge, inquiryAnswers,
-                learnedSkills, slots, seenSkillBooks, Optional.empty());
+                learnedSkills, slots, seenSkillBooks, Optional.empty(), SpellBook.EMPTY);
     }
 
     /** Without seen skill books (kept for callers written before that field existed). */
@@ -106,7 +110,7 @@ public record RpgPlayerData(
                          Map<Field, Double> xp, Set<String> tomesRead, double knowledge, List<Integer> inquiryAnswers,
                          Set<String> learnedSkills, List<Optional<String>> slots) {
         this(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge, inquiryAnswers,
-                learnedSkills, slots, Set.of(), Optional.empty());
+                learnedSkills, slots, Set.of(), Optional.empty(), SpellBook.EMPTY);
     }
 
     public int levelOf(Field f) {
@@ -137,13 +141,13 @@ public record RpgPlayerData(
             xpMap.put(f, 0.0);
         }
         return new RpgPlayerData(true, Optional.of(c), Optional.of(subtype), stars.talent(), stars.aptitude(),
-                lv, xpMap, tomesRead, knowledge, answers, learnedSkills, slots, seenSkillBooks, Optional.empty());
+                lv, xpMap, tomesRead, knowledge, answers, learnedSkills, slots, seenSkillBooks, Optional.empty(), spells);
     }
 
     /** Records the character creation pick (chained after {@link #withResult}). */
     public RpgPlayerData withCreation(CreationChoice choice) {
         return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge,
-                inquiryAnswers, learnedSkills, slots, seenSkillBooks, Optional.of(choice));
+                inquiryAnswers, learnedSkills, slots, seenSkillBooks, Optional.of(choice), spells);
     }
 
     public RpgPlayerData withXp(Field f, LevelProgress p) {
@@ -154,7 +158,7 @@ public record RpgPlayerData(
         xpMap.putAll(xp);
         xpMap.put(f, p.xp());
         return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, lv, xpMap, tomesRead, knowledge,
-                inquiryAnswers, learnedSkills, slots, seenSkillBooks, creation);
+                inquiryAnswers, learnedSkills, slots, seenSkillBooks, creation, spells);
     }
 
     public RpgPlayerData withTome(String id, double gain, double cap) {
@@ -164,13 +168,14 @@ public record RpgPlayerData(
         Set<String> tomes = new HashSet<>(tomesRead);
         tomes.add(id);
         double k = Math.min(cap, knowledge + gain);
-        return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomes, k, inquiryAnswers, learnedSkills, slots, seenSkillBooks, creation);
+        return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomes, k, inquiryAnswers, learnedSkills, slots, seenSkillBooks, creation, spells);
     }
 
-    /** Reset: back to a fresh, uncreated character; tomes, knowledge and seen skill books are kept. */
+    /** Reset: back to a fresh, uncreated character; tomes, knowledge, seen skill books, made spells and
+     * discoveries are kept. */
     public RpgPlayerData resetKeepKnowledge() {
         return new RpgPlayerData(false, Optional.empty(), Optional.empty(), Map.of(), Map.of(), Map.of(), Map.of(),
-                tomesRead, knowledge, List.of(), Set.of(), NO_SLOTS, seenSkillBooks, Optional.empty());
+                tomesRead, knowledge, List.of(), Set.of(), NO_SLOTS, seenSkillBooks, Optional.empty(), spells);
     }
 
     public RpgPlayerData withLearned(String id) {
@@ -180,13 +185,13 @@ public record RpgPlayerData(
         Set<String> l = new HashSet<>(learnedSkills);
         l.add(id);
         return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge,
-                inquiryAnswers, l, slots, seenSkillBooks, creation);
+                inquiryAnswers, l, slots, seenSkillBooks, creation, spells);
     }
 
     /**
-     * Puts a learned active skill into a slot (or clears it with empty). The same skill is never in two slots.
+     * Puts a learned active skill or a made spell into a slot (or clears it with empty). The same skill is never in two slots.
      *
-     * @throws IllegalArgumentException for a bad index, an unlearned skill, or a passive/unknown skill
+     * @throws IllegalArgumentException for a bad index, an unlearned, passive or unknown skill, or a spell that is not saved
      */
     public RpgPlayerData withSlot(int index, Optional<String> id) {
         if (index < 0 || index >= SLOT_COUNT) {
@@ -195,12 +200,12 @@ public record RpgPlayerData(
         List<Optional<String>> s = new java.util.ArrayList<>(slots);
         if (id.isPresent()) {
             String sid = id.get();
-            if (!learnedSkills.contains(sid)) {
-                throw new IllegalArgumentException("not learned: " + sid);
-            }
-            var def = dev.goddessrpg.skill.SkillRegistry.get(sid);
-            if (def.isEmpty() || def.get().kind() != dev.goddessrpg.rules.SkillDef.Kind.ACTIVE) {
-                throw new IllegalArgumentException("not an active skill: " + sid);
+            if (SpellRecipe.isKey(sid)) {
+                if (spells.find(sid).isEmpty()) {
+                    throw new IllegalArgumentException("not made: " + sid);
+                }
+            } else {
+                requireActive(sid);
             }
             for (int i = 0; i < s.size(); i++) {
                 if (id.equals(s.get(i))) {
@@ -210,7 +215,23 @@ public record RpgPlayerData(
         }
         s.set(index, id);
         return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge,
-                inquiryAnswers, learnedSkills, s, seenSkillBooks, creation);
+                inquiryAnswers, learnedSkills, s, seenSkillBooks, creation, spells);
+    }
+
+    private void requireActive(String id) {
+        if (!learnedSkills.contains(id)) {
+            throw new IllegalArgumentException("not learned: " + id);
+        }
+        var def = dev.goddessrpg.skill.SkillRegistry.get(id);
+        if (def.isEmpty() || def.get().kind() != dev.goddessrpg.rules.SkillDef.Kind.ACTIVE) {
+            throw new IllegalArgumentException("not an active skill: " + id);
+        }
+    }
+
+    /** The made spells and discoveries; the caller clears slots of spells that are gone. */
+    public RpgPlayerData withSpells(SpellBook book) {
+        return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge,
+                inquiryAnswers, learnedSkills, slots, seenSkillBooks, creation, book);
     }
 
     /** Adds skill book ids to the seen set; returns this instance when nothing is new. */
@@ -221,6 +242,6 @@ public record RpgPlayerData(
         Set<String> seen = new HashSet<>(seenSkillBooks);
         seen.addAll(ids);
         return new RpgPlayerData(inquiryDone, rpgClass, subtype, talent, aptitude, level, xp, tomesRead, knowledge,
-                inquiryAnswers, learnedSkills, slots, seen, creation);
+                inquiryAnswers, learnedSkills, slots, seen, creation, spells);
     }
 }

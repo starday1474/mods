@@ -47,6 +47,25 @@ public record HiddenSpells(Map<Shape, String> byShape, Map<Shape, Boost> boosts)
         return boosts.getOrDefault(shape, Boost.NONE);
     }
 
+    private record Entry(String id, Shape shape, Boost boost) {
+        static final Codec<Entry> CODEC = RecordCodecBuilder.create(i -> i.group(
+                Codec.STRING.fieldOf("id").forGetter(Entry::id),
+                Shape.CODEC.fieldOf("shape").forGetter(Entry::shape),
+                Boost.CODEC.fieldOf("boost").forGetter(Entry::boost)
+        ).apply(i, Entry::new));
+    }
+
+    /** For sending the whole list to clients. */
+    public static final Codec<HiddenSpells> CODEC = Entry.CODEC.listOf().xmap(l -> {
+        Map<Shape, String> ids = new HashMap<>();
+        Map<Shape, Boost> boosts = new HashMap<>();
+        l.forEach(e -> {
+            ids.put(e.shape(), e.id());
+            boosts.put(e.shape(), e.boost());
+        });
+        return new HiddenSpells(ids, boosts);
+    }, h -> h.byShape().entrySet().stream().map(e -> new Entry(e.getValue(), e.getKey(), h.boostOf(e.getKey()))).toList());
+
     private record File(Shape shape, Boost boost) {
         static final Codec<File> CODEC = RecordCodecBuilder.create(i -> i.group(
                 MapCodec.assumeMapUnsafe(Shape.CODEC).forGetter(File::shape),

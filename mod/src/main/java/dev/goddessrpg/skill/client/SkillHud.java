@@ -5,13 +5,15 @@ import dev.goddessrpg.client.ClientSync;
 import dev.goddessrpg.mana.ManaAttachment;
 import dev.goddessrpg.player.RpgAttachments;
 import dev.goddessrpg.player.RpgPlayerData;
+import dev.goddessrpg.rules.SpellRecipe;
+import dev.goddessrpg.spell.SpellNames;
+import dev.goddessrpg.spell.client.ClientSpells;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.resources.language.I18n;
 import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -52,15 +54,19 @@ public final class SkillHud {
             g.renderOutline(r.x(), r.y(), r.w(), r.h(), 0xFF8A7A50);
             Optional<String> id = data.slots().get(i);
             if (id.isPresent()) {
-                float frac = ClientSkillState.remainingFraction(id.get());
+                Optional<SpellRecipe> spell = SpellRecipe.parse(id.get());
+                // however it is cast, a spell of the same shape shares its cooldown
+                String cooldownId = spell.map(s -> s.shape().key()).orElse(id.get());
+                int color = spell.map(s -> SpellNames.color(s.shape().elements().getFirst())).orElse(0xFFFFFFFF);
+                float frac = ClientSkillState.remainingFraction(cooldownId);
                 if (frac <= 0) {
-                    String name = I18n.get("goddessrpg.skill." + id.get());
+                    String name = SpellNames.slot(data, ClientSpells.hidden(), id.get()).getString();
                     String icon = name.isEmpty() ? "?" : name.substring(0, name.offsetByCodePoints(0, 1));
-                    g.drawCenteredString(font, icon, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, 0xFFFFFFFF);
+                    g.drawCenteredString(font, icon, r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, color);
                 } else {
                     int top = r.y() + r.h() - Math.round(r.h() * frac);
                     g.fill(r.x(), top, r.x() + r.w(), r.y() + r.h(), 0xA0101010);
-                    long secs = (ClientSkillState.remainingTicks(id.get()) + 19) / 20;
+                    long secs = (ClientSkillState.remainingTicks(cooldownId) + 19) / 20;
                     g.drawCenteredString(font, Long.toString(secs), r.x() + r.w() / 2, r.y() + (r.h() - 8) / 2, 0xFFFF6060);
                 }
             }

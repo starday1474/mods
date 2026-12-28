@@ -8,7 +8,6 @@ import dev.goddessrpg.compat.epicfight.SkillAnimations;
 import dev.goddessrpg.data.RpgDataLoader;
 import dev.goddessrpg.mana.ManaAttachment;
 import dev.goddessrpg.player.RpgAttachments;
-import dev.goddessrpg.player.RpgPlayerData;
 import dev.goddessrpg.rules.Field;
 import dev.goddessrpg.rules.SpellRecipe;
 import dev.goddessrpg.rules.SpellRecipe.Cast;
@@ -111,15 +110,17 @@ public final class SpellCasting {
      * there. Nothing starts unless the result is OK.
      */
     public static CastResult begin(ServerPlayer player, SpellRecipe recipe, boolean trial) {
-        RpgPlayerData data = RpgAttachments.get(player);
         SpellTuning t = RpgDataLoader.spellTuning();
         SpellRules.Stats stats = SpellRules.evaluate(t, RpgDataLoader.hiddenSpells(), recipe);
         if (!trial) {
-            if (!data.inquiryDone() || !data.subtype().equals(java.util.Optional.of(CASTER_SUBTYPE))) {
-                return CastResult.WRONG_CLASS;
-            }
-            if (SpellRules.circleAt(t, data.levelOf(Field.ELEMENTAL)) < stats.circle()) {
-                return CastResult.LOW_CIRCLE;
+            switch (SpellService.mayUse(player, recipe)) {
+                case WRONG_CLASS -> {
+                    return CastResult.WRONG_CLASS;
+                }
+                case LOW_CIRCLE -> {
+                    return CastResult.LOW_CIRCLE;
+                }
+                default -> { }
             }
         }
         if (!SkillCooldowns.isReady(player, recipe.shape().key())) {

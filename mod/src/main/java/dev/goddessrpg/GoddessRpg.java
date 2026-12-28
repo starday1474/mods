@@ -32,6 +32,8 @@ public class GoddessRpg {
         CreationService.register();
         dev.goddessrpg.skill.SkillService.register();
         dev.goddessrpg.spell.SpellCasting.register(modBus);
+        dev.goddessrpg.spell.SpellPayloads.register(modBus);
+        dev.goddessrpg.spell.SpellService.register();
         dev.goddessrpg.spell.entity.SpellEntities.REGISTER.register(modBus);
         net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(dev.goddessrpg.spell.entity.SpellHit::onIncomingDamage);
         EfSkillPolicy.register();

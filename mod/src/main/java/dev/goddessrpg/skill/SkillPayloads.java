@@ -74,7 +74,7 @@ public final class SkillPayloads {
         }
     }
 
-    /** Client -> server: put a skill into slot {@code slot} (0..3), or clear it. Validated by {@link SkillService#onSlotSetRequest}. */
+    /** Client -> server: put a skill or a made spell (its key) into slot {@code slot} (0..3), or clear it. Validated by {@link SkillService#onSlotSetRequest}. */
     public record SlotSetPayload(int slot, Optional<String> skillId) implements CustomPacketPayload {
         public static final Type<SlotSetPayload> TYPE =
                 new Type<>(ResourceLocation.fromNamespaceAndPath(GoddessRpg.MODID, "slot_set"));
@@ -136,6 +136,7 @@ public final class SkillPayloads {
         NeoForge.EVENT_BUS.addListener((OnDatapackSyncEvent e) -> e.getRelevantPlayers().forEach(p -> {
             sendTomeData(p);
             SkillService.grantMetProficiencySkills(p);
+            dev.goddessrpg.spell.SpellService.tidySlots(p);
             dev.goddessrpg.skill.SkillEffects.refreshPassives(p);
         }));
     }
@@ -144,7 +145,8 @@ public final class SkillPayloads {
         if (player.connection == null) {
             return;
         }
-        PacketDistributor.sendToPlayer(player, SkillDefsPayload.fromRegistry(), TomeRefPayload.fromServer());
+        PacketDistributor.sendToPlayer(player, SkillDefsPayload.fromRegistry(), TomeRefPayload.fromServer(),
+                dev.goddessrpg.spell.SpellPayloads.SpellRefPayload.fromServer());
     }
 
     private static void onRegister(RegisterPayloadHandlersEvent event) {

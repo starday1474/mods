@@ -242,7 +242,7 @@ public final class RpgCommand {
             int n = i + 1;
             var s = d.slots().get(i);
             src.sendSuccess(() -> Component.translatable("goddessrpg.command.skill.list.slot", n,
-                    s.<Component>map(SkillService::skillName).orElse(Component.translatable("goddessrpg.skill.empty"))), false);
+                    s.map(id -> dev.goddessrpg.spell.SpellNames.slot(d, RpgDataLoader.hiddenSpells(), id)).orElse(Component.translatable("goddessrpg.skill.empty"))), false);
         }
         return d.learnedSkills().size();
     }
